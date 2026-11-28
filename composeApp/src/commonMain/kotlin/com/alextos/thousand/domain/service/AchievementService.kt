@@ -104,10 +104,11 @@ class AchievementService(
         }
     }
 
+    /** Records achievements after a finish is acknowledged or observed with a server timestamp. */
     suspend fun onOnlineGameFinished(game: RemoteGame, accountId: String) {
         val player = game.players.firstOrNull { it.user.id == accountId } ?: return
         val finalTurn = game.achievementTurn ?: return
-        if (!game.isFinished() || game.finishedAt == null || finalTurn.nextPlayerIndex != -1) return
+        if (!game.isFinished() || finalTurn.nextPlayerIndex != -1) return
 
         // The final turn is part of the confirmed result and can be saved again on reconnect.
         onOnlineTurnSaved(game, accountId)

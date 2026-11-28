@@ -375,59 +375,40 @@ class AndroidMultiplayerRepository : MultiplayerRepository {
         }
     }
 
-    override suspend fun saveGameResult(game: RemoteGame): FinishedGameSaveResult? =
-        suspendCancellableCoroutine { continuation ->
+    override suspend fun saveGameResult(game: RemoteGame): FinishedGameSaveResult? {
+        if (!game.isFinished()) return null
+
+        return suspendCancellableCoroutine { continuation ->
             val gameReference = FirebaseDatabase.getInstance().reference
                 .child(GAMES_NODE)
                 .child(game.key)
 
-            fun readSavedResult(newlyFinished: Boolean) {
-                gameReference.get()
-                    .addOnSuccessListener { snapshot ->
-                        val savedGame = FirebaseGameMapper.game(snapshot.value, game.key)
-                        if (savedGame == null || !savedGame.isFinished()) {
-                            continuation.resumeWithException(
-                                logFailure("saveGameResult.confirm", IllegalStateException("Итог онлайн-игры не сохранён.")),
-                            )
-                        } else {
-                            continuation.resume(FinishedGameSaveResult(savedGame, newlyFinished))
+            val updates = game.toDatabaseUpdateMap().toMutableMap()
+            updates["finishedAt"] = ServerValue.TIMESTAMP
+
+            // Firebase validates the transition from an active game when it commits the update.
+            gameReference.updateChildren(updates)
+                .addOnSuccessListener {
+                    continuation.resume(FinishedGameSaveResult(game, newlyFinished = true))
+                }
+                .addOnFailureListener { writeError ->
+                    logFailure("saveGameResult.write", writeError)
+                    gameReference.get()
+                        .addOnSuccessListener { snapshot ->
+                            val savedGame = snapshot.toGame()
+                            if (savedGame?.isFinished() == true && savedGame.currentPlayerIndex < 0) {
+                                continuation.resume(FinishedGameSaveResult(savedGame, newlyFinished = false))
+                            } else {
+                                continuation.resumeWithException(writeError)
+                            }
                         }
-                    }
-                    .addOnFailureListener { continuation.resumeWithException(logFailure("saveGameResult.confirm", it)) }
-            }
-
-            gameReference.get()
-                .addOnSuccessListener { snapshot ->
-                    val currentIndex = snapshot.child("currentPlayerIndex").getValue(Int::class.java) ?: -1
-                    if (!game.isFinished() || currentIndex < 0) {
-                        readSavedResult(newlyFinished = false)
-                        return@addOnSuccessListener
-                    }
-
-                    val updates = game.toDatabaseUpdateMap().toMutableMap()
-                    updates.remove("finishedAt")
-                    updates["finishedAt"] = ServerValue.TIMESTAMP
-
-                    gameReference.updateChildren(updates)
-                        .addOnSuccessListener { readSavedResult(newlyFinished = true) }
                         .addOnFailureListener { error ->
-                            logFailure("saveGameResult.write", error)
-                            gameReference.get()
-                                .addOnSuccessListener { latest ->
-                                    val savedGame = FirebaseGameMapper.game(latest.value, game.key)
-                                    if (savedGame?.isFinished() == true && savedGame.finishedAt != null) {
-                                        continuation.resume(FinishedGameSaveResult(savedGame, newlyFinished = false))
-                                    } else {
-                                        continuation.resumeWithException(error)
-                                    }
-                                }
-                                .addOnFailureListener {
-                                    continuation.resumeWithException(logFailure("saveGameResult.readAfterWriteFailure", it))
-                                }
+                            logFailure("saveGameResult.readAfterWriteFailure", error)
+                            continuation.resumeWithException(writeError)
                         }
                 }
-                .addOnFailureListener { continuation.resumeWithException(logFailure("saveGameResult.read", it)) }
         }
+    }
 
     override suspend fun deleteGame(key: String) {
         suspendCancellableCoroutine { continuation ->

@@ -86,12 +86,12 @@ class MultiplayerGameViewModel(
                     }
                 }
                 .collect { game ->
-                    if (remoteGame == null) {
+                    val previous = remoteGame
+                    if (previous == null) {
                         updateCurrentUserPresence(true)
                     }
-                    showMessagesIfNeeded(game.messagesToShow)
+                    showMessagesIfNeeded(previous, game)
                     showReactionIfNeeded(game.reaction)
-                    val previous = remoteGame
                     handleGameUpdate(game)
                     checkObservedAchievements(previous, game)
                 }
@@ -142,10 +142,15 @@ class MultiplayerGameViewModel(
         }
     }
 
-    private fun showMessagesIfNeeded(messages: List<String>) {
-        if (state.value.isNotificationEnabled.not()) {
-            return
-        }
+    private fun showMessagesIfNeeded(previous: RemoteGame?, game: RemoteGame) {
+        val messages = game.messagesToShow
+        if (messages.isEmpty() || !state.value.isNotificationEnabled) return
+
+        val previousTurn = previous?.achievementTurn
+        val completedTurn = game.achievementTurn
+        val isNewTurn = previousTurn != null && completedTurn != null &&
+            (previousTurn.roundId != completedTurn.roundId || previousTurn.number != completedTurn.number)
+        if (previous?.messagesToShow == messages && previous.currentPlayerIndex == game.currentPlayerIndex && !isNewTurn) return
 
         viewModelScope.launch {
             messages.forEach { message ->
@@ -318,7 +323,7 @@ class MultiplayerGameViewModel(
     }
 
     private fun applyDiceRoll(dice: List<Die>) {
-        if (rollBlocked || state.value.gameState.rollAbility == RollAbility.UNAVAILABLE) return
+        if (pendingGameFinish != null || rollBlocked || state.value.gameState.rollAbility == RollAbility.UNAVAILABLE) return
         val rawResult = calculateDiceRollScore(dice)
         val currentPlayer = remoteGame?.currentPlayer() ?: return
         val roll = DiceRoll(
@@ -365,8 +370,8 @@ class MultiplayerGameViewModel(
     private suspend fun finishTurn() {
         if (pendingGameFinish != null || rollBlocked || GameButton.FINISH_TURN !in state.value.gameState.buttons) return
         val remoteGame = remoteGame ?: return
-        val game = Game(settings = remoteGame.settings, players = remoteGame.players)
-        val player = remoteGame.currentPlayer() ?: return
+        val game = Game(settings = remoteGame.settings, players = remoteGame.players.map { it.copy() })
+        val player = game.players.getOrNull(remoteGame.currentPlayerIndex) ?: return
 
         val turn = saveTurn(
             currentPlayer = player,

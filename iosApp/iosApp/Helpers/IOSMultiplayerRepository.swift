@@ -356,27 +356,14 @@ final class IOSMultiplayerRepository: MultiplayerRepository {
     }
     
     func saveGameResult(game: RemoteGame) async throws -> FinishedGameSaveResult? {
-        let reference = Database.database().reference()
-        let gameReference = reference.child(FirebasePath.games).child(game.key)
-        let snapshot = try await databaseOperation("saveGameResult.read") {
-            try await gameReference.getData()
-        }
-        let previousPlayerIndex = snapshot.childSnapshot(forPath: "currentPlayerIndex").value as? Int ?? -1
         guard game.isFinished() else {
             return nil
         }
 
-        if previousPlayerIndex < 0 {
-            guard let savedGame = self.game(from: snapshot.value, key: game.key),
-                  savedGame.isFinished() else {
-                NSLog("[ThousandFirebase] Database.saveGameResult.read failed: finished game is missing")
-                return nil
-            }
-            return FinishedGameSaveResult(game: savedGame, newlyFinished: false)
-        }
-
+        let gameReference = Database.database().reference().child(FirebasePath.games).child(game.key)
         var updates = updateDictionary(from: game)
         updates[FirebaseGameKey.finishedAt] = ServerValue.timestamp()
+        // Firebase validates the transition from an active game when it commits the update.
         do {
             try await databaseOperation("saveGameResult.write") {
                 try await gameReference.updateChildValues(updates)
@@ -387,21 +374,13 @@ final class IOSMultiplayerRepository: MultiplayerRepository {
             }
             guard let savedGame = self.game(from: latest.value, key: game.key),
                   savedGame.isFinished(),
-                  savedGame.finishedAt != nil else {
+                  savedGame.currentPlayerIndex < 0 else {
                 throw error
             }
             return FinishedGameSaveResult(game: savedGame, newlyFinished: false)
         }
 
-        let confirmed = try await databaseOperation("saveGameResult.confirm") {
-            try await gameReference.getData()
-        }
-        guard let savedGame = self.game(from: confirmed.value, key: game.key),
-              savedGame.isFinished() else {
-            NSLog("[ThousandFirebase] Database.saveGameResult.confirm failed: finished game is missing")
-            return nil
-        }
-        return FinishedGameSaveResult(game: savedGame, newlyFinished: true)
+        return FinishedGameSaveResult(game: game, newlyFinished: true)
     }
 
     func deleteGame(key: String) async throws {
