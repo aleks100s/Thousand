@@ -4,6 +4,7 @@ import appBackground from '../../../composeApp/src/commonMain/composeResources/d
 import woodGrain from '../../../composeApp/src/commonMain/composeResources/drawable/wood_dice_grain.jpg?inline';
 import winterFrost from '../../../composeApp/src/commonMain/composeResources/drawable/winter_dice_frost.jpg?inline';
 import fireFlames from '../../../composeApp/src/commonMain/composeResources/drawable/fire_dice_flames.jpg?inline';
+import ironSurface from '../../../composeApp/src/commonMain/composeResources/drawable/iron_dice_surface.jpg?inline';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { faceNormals, orientationFor } from './orientation';
@@ -23,6 +24,7 @@ const diceColors = {
   starry: { body: '#101212', pip: '#ffc656' },
   winter: { body: '#224d94', pip: '#8de2ff' },
   fire: { body: '#e75e22', pip: '#151515' },
+  iron: { body: '#9ea3a8', pip: '#535c66' },
 };
 type DiceSkin = keyof typeof diceColors;
 type Configuration = { request: Request | null; bounds: Bounds; background: string; active: boolean; promptText?: string; isOpponentTurn?: boolean; header?: HeaderState | null; idleText?: string; messages?: SceneMessage[]; advice?: string | null; turnScore?: number; skin?: DiceSkin; isPreview?: boolean };
@@ -106,6 +108,7 @@ try {
     wooden: loadFaceTexture('wooden', woodGrain),
     winter: loadFaceTexture('winter', winterFrost),
     fire: loadFaceTexture('fire', fireFlames),
+    iron: loadFaceTexture('iron', ironSurface),
   };
 
   function loadFaceTexture(skin: DiceSkin, source: string) {
@@ -130,13 +133,19 @@ try {
     else starShape.lineTo(x, y);
   }
   starShape.closePath();
-  const starPipGeometry = new THREE.ShapeGeometry(starShape);
+  const pipGeometries: Partial<Record<DiceSkin, THREE.BufferGeometry>> = {
+    starry: new THREE.ShapeGeometry(starShape),
+    iron: new THREE.CylinderGeometry(.077, .094, .038, 6)
+      .rotateX(Math.PI / 2)
+      .translate(0, 0, .015),
+  };
   let pipGeometry: THREE.BufferGeometry = roundPipGeometry;
   let pips: THREE.Mesh[] = [];
 
   function applySkin(skin?: DiceSkin) {
     const selectedSkin = skin ?? 'standard';
     const colors = diceColors[selectedSkin] ?? diceColors.standard;
+    const iron = selectedSkin === 'iron';
     const texture = faceTextures[selectedSkin];
     const map = texture?.image ? texture : null;
     if (bodyMaterial.map !== map) {
@@ -145,9 +154,11 @@ try {
     }
     bodyMaterial.color.set(map ? diceColors.standard.body : colors.body);
     bodyMaterial.roughness = texture ? .64 : .28;
-    bodyMaterial.metalness = texture ? 0 : .02;
+    bodyMaterial.metalness = iron ? .24 : texture ? 0 : .02;
     pipMaterial.color.set(colors.pip);
-    const nextPipGeometry = skin === 'starry' ? starPipGeometry : roundPipGeometry;
+    pipMaterial.roughness = iron ? .35 : .6;
+    pipMaterial.metalness = iron ? .3 : 0;
+    const nextPipGeometry = pipGeometries[selectedSkin] ?? roundPipGeometry;
     if (nextPipGeometry !== pipGeometry) {
       pipGeometry = nextPipGeometry;
       pips.forEach(pip => { pip.geometry = pipGeometry; });

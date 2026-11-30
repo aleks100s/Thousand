@@ -12,6 +12,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -22,6 +23,7 @@ import com.alextos.thousand.domain.models.DieValue
 import org.jetbrains.compose.resources.imageResource
 import thousand.composeapp.generated.resources.Res
 import thousand.composeapp.generated.resources.fire_dice_flames
+import thousand.composeapp.generated.resources.iron_dice_surface
 import thousand.composeapp.generated.resources.winter_dice_frost
 import kotlin.math.PI
 import kotlin.math.cos
@@ -32,6 +34,11 @@ private val starPoints = List(10) { index ->
     val angle = index * PI / 5 - PI / 2
     val radius = if (index % 2 == 0) 1f else .44f
     Offset(cos(angle).toFloat() * radius, sin(angle).toFloat() * radius)
+}
+
+private val boltHeadPoints = List(6) { index ->
+    val angle = index * PI / 3 - PI / 2
+    Offset(cos(angle).toFloat(), sin(angle).toFloat())
 }
 
 private val center = Offset(.5f, .5f)
@@ -54,9 +61,14 @@ internal fun DiceFaceView(modifier: Modifier, dieValue: DieValue, skin: DiceSkin
     val texture = when (skin) {
         DiceSkin.Winter -> imageResource(Res.drawable.winter_dice_frost)
         DiceSkin.Fire -> imageResource(Res.drawable.fire_dice_flames)
+        DiceSkin.Iron -> imageResource(Res.drawable.iron_dice_surface)
         else -> null
     }
-    val starry = skin == DiceSkin.Starry
+    val pipVertices = when (skin) {
+        DiceSkin.Starry -> starPoints
+        DiceSkin.Iron -> boltHeadPoints
+        else -> emptyList()
+    }
     val accessibility = if (description != null) Modifier.semantics {
         contentDescription = description
     } else {
@@ -73,17 +85,22 @@ internal fun DiceFaceView(modifier: Modifier, dieValue: DieValue, skin: DiceSkin
                 colors = when (skin) {
                     DiceSkin.Winter -> listOf(Color(0xFF3969AE), Color(0xFF163C78))
                     DiceSkin.Fire -> listOf(Color(0xFFFA9D32), Color(0xFFDE4622))
+                    DiceSkin.Iron -> listOf(Color(0xFFB6BABD), Color(0xFF747A80))
                     else -> listOf(Color(0xFF303134), Color(0xFF0A0A0C))
                 },
                 start = faceOrigin,
                 end = faceOrigin + Offset(side, side),
             )
-            val pipRadius = side * if (starry) .105f else .075f
+            val pipRadius = side * when (skin) {
+                DiceSkin.Starry -> .105f
+                DiceSkin.Iron -> .092f
+                else -> .075f
+            }
             val pips = Path().apply {
                 pipPositions.getValue(dieValue).forEach { position ->
                     val center = faceOrigin + position * side
-                    if (starry) {
-                        starPoints.forEachIndexed { index, vertex ->
+                    if (pipVertices.isNotEmpty()) {
+                        pipVertices.forEachIndexed { index, vertex ->
                             val point = center + vertex * pipRadius
                             if (index == 0) moveTo(point.x, point.y) else lineTo(point.x, point.y)
                         }
@@ -96,6 +113,7 @@ internal fun DiceFaceView(modifier: Modifier, dieValue: DieValue, skin: DiceSkin
             val pipColor = when (skin) {
                 DiceSkin.Winter -> Color(0xFF8DE2FF)
                 DiceSkin.Starry -> Color(0xFFFFC656)
+                DiceSkin.Iron -> Color(0xFF555C62)
                 else -> Color.Black
             }
             val textureOffset = IntOffset(faceOrigin.x.roundToInt(), faceOrigin.y.roundToInt())
@@ -108,6 +126,9 @@ internal fun DiceFaceView(modifier: Modifier, dieValue: DieValue, skin: DiceSkin
                     }
                 }
                 drawPath(pips, pipColor)
+                if (skin == DiceSkin.Iron) {
+                    drawPath(pips, Color(0xFF30353A), style = Stroke(side * .016f))
+                }
             }
         },
     )
