@@ -12,6 +12,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
@@ -130,6 +131,7 @@ internal fun DiceFaceView(modifier: Modifier, dieValue: DieValue, skin: DiceSkin
                     DiceSkin.Toy -> toyFaceColors[dieValue.ordinal].let { color ->
                         listOf(lerp(color, Color.White, .22f), color)
                     }
+                    DiceSkin.Glass -> listOf(Color(0xD1ECFCFF), Color(0xAEA5D6E4))
                     else -> listOf(Color(0xFF303134), Color(0xFF0A0A0C))
                 },
                 start = faceOrigin,
@@ -202,6 +204,16 @@ internal fun DiceFaceView(modifier: Modifier, dieValue: DieValue, skin: DiceSkin
                     clipPath(faceOutline) {
                         drawImage(texture, dstOffset = textureOffset, dstSize = textureSize)
                     }
+                }
+                if (skin == DiceSkin.Glass) {
+                    drawPath(faceOutline, Color(0xADE4F8FF), style = Stroke(side * .025f))
+                    drawLine(
+                        color = Color(0xDAFFFFFF),
+                        start = faceOrigin + Offset(.21f, .14f) * side,
+                        end = faceOrigin + Offset(.62f, .14f) * side,
+                        strokeWidth = side * .026f,
+                        cap = StrokeCap.Round,
+                    )
                 }
                 when (skin) {
                     DiceSkin.Rotten -> holes.forEach { (center, brush) ->

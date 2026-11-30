@@ -40,6 +40,7 @@ const diceColors = {
   plush: { body: '#a3d8d1', pip: '#ffffff' },
   bone: { body: '#d9c3a0', pip: '#ffffff' },
   toy: { body: '#ffffff', pip: '#1e2c55' },
+  glass: { body: '#cce8ed', pip: '#000000' },
 };
 const toyFaceColors = ['#f87171', '#ffd359', '#6ad49f', '#63c8f4', '#b38cf0', '#ff9dc4'];
 type DiceSkin = keyof typeof diceColors;
@@ -330,18 +331,23 @@ try {
     const shine = selectedSkin === 'shine';
     const fluffy = selectedSkin === 'fluffy';
     const toy = selectedSkin === 'toy';
+    const glass = selectedSkin === 'glass';
     const fabric = fluffy || selectedSkin === 'plush';
     const texture = faceTextures[selectedSkin];
     const map = texture?.image ? texture : null;
-    if (bodyMaterial.map !== map || bodyMaterial.vertexColors !== toy) {
+    if (bodyMaterial.map !== map || bodyMaterial.vertexColors !== toy || bodyMaterial.transparent !== glass) {
       bodyMaterial.map = map;
       bodyMaterial.vertexColors = toy;
+      bodyMaterial.transparent = glass;
+      bodyMaterial.depthWrite = !glass;
       bodyMaterial.bumpMap = fabric ? map : null;
       bodyMaterial.bumpScale = .025;
       bodyMaterial.needsUpdate = true;
     }
     bodyMaterial.color.set(map ? diceColors.standard.body : colors.body);
+    bodyMaterial.opacity = glass ? .76 : 1;
     bodyMaterial.roughness = fabric ? .86 : shine ? .32 : texture ? .64 : .28;
+    if (glass) bodyMaterial.roughness = .1;
     bodyMaterial.metalness = iron ? .24 : texture ? 0 : .02;
     if (shine) bodyMaterial.metalness = .43;
     pipMaterial.color.set(colors.pip);

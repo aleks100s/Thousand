@@ -25,7 +25,7 @@ enum class AchievementId(
     FiveThrees("five_threes", AchievementImage.Threes, diceSkinReward = DiceSkin.Plush),
     FiveFours("five_fours", AchievementImage.Fours, diceSkinReward = DiceSkin.Bone),
     FiveFives("five_fives", AchievementImage.Fives, diceSkinReward = DiceSkin.Toy),
-    FiveSixes("five_sixes", AchievementImage.Sixes),
+    FiveSixes("five_sixes", AchievementImage.Sixes, diceSkinReward = DiceSkin.Glass),
     FiveOnes("five_ones", AchievementImage.Ones),
     ;
 

@@ -18,6 +18,7 @@ enum class DiceSkin(val storageId: String) {
     Plush("plush"),
     Bone("bone"),
     Toy("toy"),
+    Glass("glass"),
     ;
 
     companion object {
