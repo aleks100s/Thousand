@@ -218,11 +218,11 @@ private fun AchievementsPreview() {
 
 @Preview
 @Composable
-private fun HiddenAchievementPreview() {
+private fun LockedAchievementPreview() {
     ThousandTheme {
         AppBackground {
             AchievementCard(
-                achievement = AchievementCatalog.all.first { it.visibility == AchievementVisibility.Hidden },
+                achievement = AchievementCatalog.all.first(),
                 unlockedAt = null,
             )
         }

@@ -8,6 +8,7 @@ import ironSurface from '../../../composeApp/src/commonMain/composeResources/dra
 import rottenMold from '../../../composeApp/src/commonMain/composeResources/drawable/rotten_dice_mold.jpg?inline';
 import shineGold from '../../../composeApp/src/commonMain/composeResources/drawable/shine_dice_gold.jpg?inline';
 import monsterSkin from '../../../composeApp/src/commonMain/composeResources/drawable/monster_dice_skin.jpg?inline';
+import fluffyFur from '../../../composeApp/src/commonMain/composeResources/drawable/fluffy_dice_fur.jpg?inline';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { faceNormals, orientationFor } from './orientation';
@@ -33,6 +34,7 @@ const diceColors = {
   monster: { body: '#7d4877', pip: '#ffffff' },
   classic: { body: '#fffdf4', pip: '#c51e32' },
   mystic: { body: '#69369a', pip: '#8cea50' },
+  fluffy: { body: '#e4b58f', pip: '#ffffff' },
 };
 type DiceSkin = keyof typeof diceColors;
 type Configuration = { request: Request | null; bounds: Bounds; background: string; active: boolean; promptText?: string; isOpponentTurn?: boolean; header?: HeaderState | null; idleText?: string; messages?: SceneMessage[]; advice?: string | null; turnScore?: number; skin?: DiceSkin; isPreview?: boolean };
@@ -120,6 +122,7 @@ try {
     rotten: loadFaceTexture('rotten', rottenMold),
     shine: loadFaceTexture('shine', shineGold),
     monster: loadFaceTexture('monster', monsterSkin),
+    fluffy: loadFaceTexture('fluffy', fluffyFur),
   };
 
   function loadFaceTexture(skin: DiceSkin, source: string) {
@@ -170,9 +173,34 @@ try {
   eyeContext.fill();
   const eyeTexture = new THREE.CanvasTexture(eyeCanvas);
   eyeTexture.colorSpace = THREE.SRGBColorSpace;
+
+  const fluffyEyeCanvas = document.createElement('canvas');
+  fluffyEyeCanvas.width = fluffyEyeCanvas.height = 64;
+  const fluffyEyeContext = fluffyEyeCanvas.getContext('2d')!;
+  const fluffyIris = fluffyEyeContext.createRadialGradient(32, 32, 0, 32, 32, 32);
+  fluffyIris.addColorStop(0, '#1d1720');
+  fluffyIris.addColorStop(.56, '#1d1720');
+  fluffyIris.addColorStop(.72, '#694234');
+  fluffyIris.addColorStop(.77, '#ffeedc');
+  fluffyIris.addColorStop(.89, '#ffeedc');
+  fluffyIris.addColorStop(1, '#734a36');
+  fluffyEyeContext.fillStyle = fluffyIris;
+  fluffyEyeContext.fillRect(0, 0, 64, 64);
+  fluffyEyeContext.fillStyle = '#fffaf0';
+  fluffyEyeContext.beginPath();
+  fluffyEyeContext.arc(24, 23, 6, 0, Math.PI * 2);
+  fluffyEyeContext.fill();
+  fluffyEyeContext.fillStyle = '#ffdbba';
+  fluffyEyeContext.beginPath();
+  fluffyEyeContext.arc(40, 39, 3, 0, Math.PI * 2);
+  fluffyEyeContext.fill();
+  const fluffyEyeTexture = new THREE.CanvasTexture(fluffyEyeCanvas);
+  fluffyEyeTexture.colorSpace = THREE.SRGBColorSpace;
+
   const pipTextures: Partial<Record<DiceSkin, THREE.Texture>> = {
     rotten: holeTexture,
     monster: eyeTexture,
+    fluffy: fluffyEyeTexture,
   };
 
   const eyeRadius = .105;
@@ -203,6 +231,7 @@ try {
     rotten: new THREE.CircleGeometry(.092, 24),
     shine: new THREE.OctahedronGeometry(.105).scale(.9, 1, .34).translate(0, 0, .024),
     monster: eyeGeometry,
+    fluffy: eyeGeometry,
   };
   let pipGeometry: THREE.BufferGeometry = roundPipGeometry;
   let pips: THREE.Mesh[] = [];
@@ -212,14 +241,17 @@ try {
     const colors = diceColors[selectedSkin] ?? diceColors.standard;
     const iron = selectedSkin === 'iron';
     const shine = selectedSkin === 'shine';
+    const fluffy = selectedSkin === 'fluffy';
     const texture = faceTextures[selectedSkin];
     const map = texture?.image ? texture : null;
     if (bodyMaterial.map !== map) {
       bodyMaterial.map = map;
+      bodyMaterial.bumpMap = fluffy ? map : null;
+      bodyMaterial.bumpScale = .025;
       bodyMaterial.needsUpdate = true;
     }
     bodyMaterial.color.set(map ? diceColors.standard.body : colors.body);
-    bodyMaterial.roughness = shine ? .32 : texture ? .64 : .28;
+    bodyMaterial.roughness = fluffy ? .86 : shine ? .32 : texture ? .64 : .28;
     bodyMaterial.metalness = iron ? .24 : texture ? 0 : .02;
     if (shine) bodyMaterial.metalness = .43;
     pipMaterial.color.set(colors.pip);
@@ -228,7 +260,7 @@ try {
       pipMaterial.map = pipMap;
       pipMaterial.needsUpdate = true;
     }
-    pipMaterial.roughness = shine || selectedSkin === 'monster' ? .18 : iron ? .35 : .6;
+    pipMaterial.roughness = shine || fluffy || selectedSkin === 'monster' ? .18 : iron ? .35 : .6;
     pipMaterial.metalness = iron ? .3 : 0;
     const nextPipGeometry = pipGeometries[selectedSkin] ?? roundPipGeometry;
     if (nextPipGeometry !== pipGeometry) {

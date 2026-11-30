@@ -48,6 +48,7 @@ import thousand.composeapp.generated.resources.Res
 import thousand.composeapp.generated.resources.dice_skin_already_in_use
 import thousand.composeapp.generated.resources.dice_skin_classic
 import thousand.composeapp.generated.resources.dice_skin_fire
+import thousand.composeapp.generated.resources.dice_skin_fluffy
 import thousand.composeapp.generated.resources.dice_skin_inverted
 import thousand.composeapp.generated.resources.dice_skin_iron
 import thousand.composeapp.generated.resources.dice_skin_locked
@@ -210,6 +211,7 @@ private fun DiceSkin.displayName(): String = stringResource(
         DiceSkin.Monster -> Res.string.dice_skin_monster
         DiceSkin.Classic -> Res.string.dice_skin_classic
         DiceSkin.Mystic -> Res.string.dice_skin_mystic
+        DiceSkin.Fluffy -> Res.string.dice_skin_fluffy
     },
 )
 

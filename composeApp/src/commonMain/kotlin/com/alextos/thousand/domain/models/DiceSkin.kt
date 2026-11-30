@@ -14,6 +14,7 @@ enum class DiceSkin(val storageId: String) {
     Monster("monster"),
     Classic("classic"),
     Mystic("mystic"),
+    Fluffy("fluffy"),
     ;
 
     companion object {

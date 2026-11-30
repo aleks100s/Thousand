@@ -23,6 +23,7 @@ import com.alextos.thousand.domain.models.DieValue
 import org.jetbrains.compose.resources.imageResource
 import thousand.composeapp.generated.resources.Res
 import thousand.composeapp.generated.resources.fire_dice_flames
+import thousand.composeapp.generated.resources.fluffy_dice_fur
 import thousand.composeapp.generated.resources.iron_dice_surface
 import thousand.composeapp.generated.resources.monster_dice_skin
 import thousand.composeapp.generated.resources.rotten_dice_mold
@@ -70,6 +71,7 @@ internal fun DiceFaceView(modifier: Modifier, dieValue: DieValue, skin: DiceSkin
         DiceSkin.Rotten -> imageResource(Res.drawable.rotten_dice_mold)
         DiceSkin.Shine -> imageResource(Res.drawable.shine_dice_gold)
         DiceSkin.Monster -> imageResource(Res.drawable.monster_dice_skin)
+        DiceSkin.Fluffy -> imageResource(Res.drawable.fluffy_dice_fur)
         else -> null
     }
     val pipVertices = when (skin) {
@@ -99,13 +101,14 @@ internal fun DiceFaceView(modifier: Modifier, dieValue: DieValue, skin: DiceSkin
                     DiceSkin.Shine -> listOf(Color(0xFFF5D47D), Color(0xFFAD7119))
                     DiceSkin.Monster -> listOf(Color(0xFF985D91), Color(0xFF482744))
                     DiceSkin.Mystic -> listOf(Color(0xFF8249B4), Color(0xFF4B2174))
+                    DiceSkin.Fluffy -> listOf(Color(0xFFFFE0BF), Color(0xFFBF8967))
                     else -> listOf(Color(0xFF303134), Color(0xFF0A0A0C))
                 },
                 start = faceOrigin,
                 end = faceOrigin + Offset(side, side),
             )
             val pipRadius = side * when (skin) {
-                DiceSkin.Starry, DiceSkin.Shine, DiceSkin.Monster -> .105f
+                DiceSkin.Starry, DiceSkin.Shine, DiceSkin.Monster, DiceSkin.Fluffy -> .105f
                 DiceSkin.Iron, DiceSkin.Rotten -> .092f
                 else -> .075f
             }
@@ -185,6 +188,22 @@ internal fun DiceFaceView(modifier: Modifier, dieValue: DieValue, skin: DiceSkin
                             color = Color(0xFFFFF5D9),
                             radius = pipRadius * .16f,
                             center = center - Offset(.3f, .35f) * pipRadius,
+                        )
+                    }
+                    DiceSkin.Fluffy -> pipCenters.forEach { center ->
+                        drawCircle(Color(0xFF734A36), radius = pipRadius, center = center)
+                        drawCircle(Color(0xFFFFEEDC), radius = pipRadius * .88f, center = center)
+                        drawCircle(Color(0xFF422A24), radius = pipRadius * .73f, center = center)
+                        drawCircle(Color(0xFF1D1720), radius = pipRadius * .56f, center = center)
+                        drawCircle(
+                            color = Color(0xFFFFFAEF),
+                            radius = pipRadius * .2f,
+                            center = center - Offset(.25f, .28f) * pipRadius,
+                        )
+                        drawCircle(
+                            color = Color(0xFFFFDBBA),
+                            radius = pipRadius * .10f,
+                            center = center + Offset(.26f, .23f) * pipRadius,
                         )
                     }
                     else -> drawPath(pips, pipColor)
