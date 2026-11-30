@@ -1,5 +1,5 @@
 <resources>
-    <string name="achievements_title">Достижения</string>
+    <string name="achievements_title">Достижения · %1$d из %2$d</string>
     <string name="achievement_multiplayer_win_title">Победить в мультиплеере</string>
     <string name="achievement_multiplayer_win_description">Одержите победу в онлайн-партии.</string>
     <string name="achievement_bot_win_title">Победить бота</string>

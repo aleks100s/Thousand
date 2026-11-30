@@ -5,6 +5,7 @@ import com.alextos.thousand.domain.models.AchievementId
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import thousand.composeapp.generated.resources.Res
+import thousand.composeapp.generated.resources.achievements_title
 import thousand.composeapp.generated.resources.achievement_multiplayer_win_description
 import thousand.composeapp.generated.resources.achievement_multiplayer_win_title
 import thousand.composeapp.generated.resources.achievement_bot_win_description
@@ -201,4 +202,11 @@ object AchievementCatalog {
     @Composable
     fun title(id: AchievementId): String =
         stringResource(all.first { it.id == id }.title)
+
+    @Composable
+    internal fun titleWithProgress(unlocked: Set<AchievementId>): String = stringResource(
+        Res.string.achievements_title,
+        all.count { it.id in unlocked },
+        all.size,
+    )
 }

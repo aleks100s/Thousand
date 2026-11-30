@@ -23,12 +23,10 @@ import com.alextos.thousand.common.Screen
 import com.alextos.thousand.domain.models.User
 import com.alextos.thousand.domain.models.PlayerAvatar
 import com.alextos.thousand.domain.models.UserKind
+import com.alextos.thousand.presentation.menu.achievements.AchievementCatalog
 import com.alextos.thousand.presentation.menu.achievements.AchievementList
 import com.alextos.thousand.presentation.components.PlayerAvatarView
 import com.alextos.thousand.presentation.components.AppPanel
-import org.jetbrains.compose.resources.stringResource
-import thousand.composeapp.generated.resources.Res
-import thousand.composeapp.generated.resources.achievements_title
 
 @Composable
 fun PlayerProfileView(
@@ -54,8 +52,12 @@ fun PlayerProfileView(
             )
         }
         item(key = "achievements-title") {
-            Text(stringResource(Res.string.achievements_title), color = AppColors.TextPrimary, style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold)
+            Text(
+                text = AchievementCatalog.titleWithProgress(state.diceSkins.achievements.keys),
+                color = AppColors.TextPrimary,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+            )
         }
         item(key = "achievements") {
             AchievementList(state.diceSkins.achievements) {

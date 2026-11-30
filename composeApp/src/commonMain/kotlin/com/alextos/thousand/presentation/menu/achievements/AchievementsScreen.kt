@@ -43,7 +43,6 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import thousand.composeapp.generated.resources.Res
-import thousand.composeapp.generated.resources.achievements_title
 import thousand.composeapp.generated.resources.achievement_hidden
 import thousand.composeapp.generated.resources.achievement_hidden_condition
 import thousand.composeapp.generated.resources.achievement_unlocked_at
@@ -57,7 +56,7 @@ fun AchievementsScreen(onGoBack: () -> Unit) {
 
     Screen(
         modifier = Modifier,
-        title = stringResource(Res.string.achievements_title),
+        title = AchievementCatalog.titleWithProgress(unlocked.keys),
         goBack = onGoBack,
         constrainListWidth = true,
     ) { modifier ->
