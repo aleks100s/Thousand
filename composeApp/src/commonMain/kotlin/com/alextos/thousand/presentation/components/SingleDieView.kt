@@ -48,8 +48,8 @@ fun SingleDieView(
     skin: DiceSkin = DiceSkin.Standard,
     contentDescription: String? = dieValue.value.toString(),
 ) {
-    if (skin == DiceSkin.Starry) {
-        StarryDieFace(modifier, dieValue, contentDescription)
+    if (skin == DiceSkin.Starry || skin == DiceSkin.Winter) {
+        DiceFaceView(modifier, dieValue, skin, contentDescription)
         return
     }
     val grain = if (skin == DiceSkin.Wooden) imageResource(Res.drawable.wood_dice_grain) else null

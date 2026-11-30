@@ -54,6 +54,7 @@
     <string name="dice_skin_wooden">Деревянный</string>
     <string name="dice_skin_red">Красный</string>
     <string name="dice_skin_starry">Звёздный</string>
+    <string name="dice_skin_winter">Зимний</string>
     <string name="dice_skin_use_in_games">Использовать в играх</string>
     <string name="dice_skin_already_in_use">Уже используется</string>
     <string name="dice_skin_save_error">Не удалось сохранить скин. Попробуйте ещё раз.</string>

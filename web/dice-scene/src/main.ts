@@ -2,6 +2,7 @@ import './design-tokens.css';
 import { designColors } from './design-tokens';
 import appBackground from '../../../composeApp/src/commonMain/composeResources/drawable/app_background.jpg?inline';
 import woodGrain from '../../../composeApp/src/commonMain/composeResources/drawable/wood_dice_grain.jpg?inline';
+import winterFrost from '../../../composeApp/src/commonMain/composeResources/drawable/winter_dice_frost.jpg?inline';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { faceNormals, orientationFor } from './orientation';
@@ -19,6 +20,7 @@ const diceColors = {
   wooden: { body: '#c8945e', pip: '#302015' },
   red: { body: '#c51e32', pip: '#151515' },
   starry: { body: '#101212', pip: '#ffc656' },
+  winter: { body: '#224d94', pip: '#8de2ff' },
 };
 type DiceSkin = keyof typeof diceColors;
 type Configuration = { request: Request | null; bounds: Bounds; background: string; active: boolean; promptText?: string; isOpponentTurn?: boolean; header?: HeaderState | null; idleText?: string; messages?: SceneMessage[]; advice?: string | null; turnScore?: number; skin?: DiceSkin; isPreview?: boolean };
@@ -97,14 +99,23 @@ try {
     color: designColors.Scoring, transparent: true, opacity, side: THREE.BackSide, depthWrite: false, toneMapped: false,
   }));
   const pipMaterial = new THREE.MeshStandardMaterial({ color: '#202625', roughness: .6 });
-  const woodTexture = new THREE.TextureLoader().load(woodGrain, () => {
-    if (!failed && config.skin === 'wooden') {
-      applySkin(config.skin);
-      render();
-    }
-  });
-  woodTexture.colorSpace = THREE.SRGBColorSpace;
-  woodTexture.anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 4);
+  const textureLoader = new THREE.TextureLoader();
+  const faceTextures: Partial<Record<DiceSkin, THREE.Texture>> = {
+    wooden: loadFaceTexture('wooden', woodGrain),
+    winter: loadFaceTexture('winter', winterFrost),
+  };
+
+  function loadFaceTexture(skin: DiceSkin, source: string) {
+    const texture = textureLoader.load(source, () => {
+      if (!failed && config.skin === skin) {
+        applySkin(skin);
+        render();
+      }
+    });
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 4);
+    return texture;
+  }
 
   const roundPipGeometry = new THREE.CircleGeometry(.075, 20);
   const starShape = new THREE.Shape();
@@ -121,16 +132,17 @@ try {
   let pips: THREE.Mesh[] = [];
 
   function applySkin(skin?: DiceSkin) {
-    const wooden = skin === 'wooden';
-    const colors = diceColors[skin ?? 'standard'] ?? diceColors.standard;
-    const map = wooden && woodTexture.image ? woodTexture : null;
+    const selectedSkin = skin ?? 'standard';
+    const colors = diceColors[selectedSkin] ?? diceColors.standard;
+    const texture = faceTextures[selectedSkin];
+    const map = texture?.image ? texture : null;
     if (bodyMaterial.map !== map) {
       bodyMaterial.map = map;
       bodyMaterial.needsUpdate = true;
     }
     bodyMaterial.color.set(map ? diceColors.standard.body : colors.body);
-    bodyMaterial.roughness = wooden ? .64 : .28;
-    bodyMaterial.metalness = wooden ? 0 : .02;
+    bodyMaterial.roughness = texture ? .64 : .28;
+    bodyMaterial.metalness = texture ? 0 : .02;
     pipMaterial.color.set(colors.pip);
     const nextPipGeometry = skin === 'starry' ? starPipGeometry : roundPipGeometry;
     if (nextPipGeometry !== pipGeometry) {
