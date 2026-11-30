@@ -49,7 +49,8 @@ fun SingleDieView(
     contentDescription: String? = dieValue.value.toString(),
 ) {
     when (skin) {
-        DiceSkin.Starry, DiceSkin.Winter, DiceSkin.Fire, DiceSkin.Iron, DiceSkin.Rotten, DiceSkin.Shine -> {
+        DiceSkin.Starry, DiceSkin.Winter, DiceSkin.Fire, DiceSkin.Iron,
+        DiceSkin.Rotten, DiceSkin.Shine, DiceSkin.Monster -> {
             DiceFaceView(modifier, dieValue, skin, contentDescription)
             return
         }

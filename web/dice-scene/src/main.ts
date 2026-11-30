@@ -7,6 +7,7 @@ import fireFlames from '../../../composeApp/src/commonMain/composeResources/draw
 import ironSurface from '../../../composeApp/src/commonMain/composeResources/drawable/iron_dice_surface.jpg?inline';
 import rottenMold from '../../../composeApp/src/commonMain/composeResources/drawable/rotten_dice_mold.jpg?inline';
 import shineGold from '../../../composeApp/src/commonMain/composeResources/drawable/shine_dice_gold.jpg?inline';
+import monsterSkin from '../../../composeApp/src/commonMain/composeResources/drawable/monster_dice_skin.jpg?inline';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { faceNormals, orientationFor } from './orientation';
@@ -29,6 +30,7 @@ const diceColors = {
   iron: { body: '#9ea3a8', pip: '#535c66' },
   rotten: { body: '#f4eedd', pip: '#ffffff' },
   shine: { body: '#dfab3c', pip: '#bceaff' },
+  monster: { body: '#7d4877', pip: '#ffffff' },
 };
 type DiceSkin = keyof typeof diceColors;
 type Configuration = { request: Request | null; bounds: Bounds; background: string; active: boolean; promptText?: string; isOpponentTurn?: boolean; header?: HeaderState | null; idleText?: string; messages?: SceneMessage[]; advice?: string | null; turnScore?: number; skin?: DiceSkin; isPreview?: boolean };
@@ -115,6 +117,7 @@ try {
     iron: loadFaceTexture('iron', ironSurface),
     rotten: loadFaceTexture('rotten', rottenMold),
     shine: loadFaceTexture('shine', shineGold),
+    monster: loadFaceTexture('monster', monsterSkin),
   };
 
   function loadFaceTexture(skin: DiceSkin, source: string) {
@@ -143,6 +146,44 @@ try {
   const holeTexture = new THREE.CanvasTexture(holeCanvas);
   holeTexture.colorSpace = THREE.SRGBColorSpace;
 
+  const eyeCanvas = document.createElement('canvas');
+  eyeCanvas.width = eyeCanvas.height = 64;
+  const eyeContext = eyeCanvas.getContext('2d')!;
+  const iris = eyeContext.createRadialGradient(32, 32, 0, 32, 32, 32);
+  iris.addColorStop(0, '#ffe297');
+  iris.addColorStop(.7, '#ffc351');
+  iris.addColorStop(.87, '#b26e25');
+  iris.addColorStop(1, '#4d211d');
+  eyeContext.fillStyle = iris;
+  eyeContext.fillRect(0, 0, 64, 64);
+  eyeContext.fillStyle = '#210c19';
+  eyeContext.beginPath();
+  eyeContext.moveTo(32, 11);
+  eyeContext.quadraticCurveTo(47, 32, 32, 53);
+  eyeContext.quadraticCurveTo(17, 32, 32, 11);
+  eyeContext.fill();
+  eyeContext.fillStyle = '#fff5d9';
+  eyeContext.beginPath();
+  eyeContext.arc(22, 21, 4.5, 0, Math.PI * 2);
+  eyeContext.fill();
+  const eyeTexture = new THREE.CanvasTexture(eyeCanvas);
+  eyeTexture.colorSpace = THREE.SRGBColorSpace;
+  const pipTextures: Partial<Record<DiceSkin, THREE.Texture>> = {
+    rotten: holeTexture,
+    monster: eyeTexture,
+  };
+
+  const eyeRadius = .105;
+  const eyeGeometry = new THREE.SphereGeometry(eyeRadius, 20, 8, 0, Math.PI * 2, 0, Math.PI / 2)
+    .rotateX(Math.PI / 2)
+    .scale(1, 1, .38);
+  const eyePositions = eyeGeometry.getAttribute('position');
+  const eyeUVs = eyeGeometry.getAttribute('uv');
+  // Project the iris straight onto the dome so its pupil stays upright.
+  for (let index = 0; index < eyePositions.count; index++) {
+    eyeUVs.setXY(index, .5 + eyePositions.getX(index) / (2 * eyeRadius), .5 + eyePositions.getY(index) / (2 * eyeRadius));
+  }
+
   const starShape = new THREE.Shape();
   for (let index = 0; index < 10; index++) {
     const angle = Math.PI / 2 + index * Math.PI / 5;
@@ -159,6 +200,7 @@ try {
       .translate(0, 0, .015),
     rotten: new THREE.CircleGeometry(.092, 24),
     shine: new THREE.OctahedronGeometry(.105).scale(.9, 1, .34).translate(0, 0, .024),
+    monster: eyeGeometry,
   };
   let pipGeometry: THREE.BufferGeometry = roundPipGeometry;
   let pips: THREE.Mesh[] = [];
@@ -179,12 +221,12 @@ try {
     bodyMaterial.metalness = iron ? .24 : texture ? 0 : .02;
     if (shine) bodyMaterial.metalness = .43;
     pipMaterial.color.set(colors.pip);
-    const pipMap = selectedSkin === 'rotten' ? holeTexture : null;
+    const pipMap = pipTextures[selectedSkin] ?? null;
     if (pipMaterial.map !== pipMap) {
       pipMaterial.map = pipMap;
       pipMaterial.needsUpdate = true;
     }
-    pipMaterial.roughness = shine ? .18 : iron ? .35 : .6;
+    pipMaterial.roughness = shine || selectedSkin === 'monster' ? .18 : iron ? .35 : .6;
     pipMaterial.metalness = iron ? .3 : 0;
     const nextPipGeometry = pipGeometries[selectedSkin] ?? roundPipGeometry;
     if (nextPipGeometry !== pipGeometry) {
