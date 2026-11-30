@@ -1,5 +1,6 @@
 package com.alextos.thousand.data.mappers.firebase
 
+import com.alextos.thousand.domain.models.Player
 import com.alextos.thousand.domain.models.RemoteAchievementTurn
 import com.alextos.thousand.domain.models.RemoteGame
 import com.alextos.thousand.domain.models.UserReaction
@@ -8,10 +9,23 @@ import kotlin.time.Instant
 object FirebaseGameMapper {
     fun dictionary(from: RemoteGame): Map<String, Any> = from.toFirebaseMap()
 
+    fun playerUpdates(from: RemoteGame): Map<String, Any> = buildMap {
+        // Update score fields without replacing a player's independently written skin.
+        from.players.forEach { player ->
+            val path = player.firebasePath
+            player.toFirebaseProgressMap().forEach { (field, value) -> put("$path/$field", value) }
+        }
+    }
+
+    fun diceSkinPath(game: RemoteGame, userId: String): String? =
+        game.players.firstOrNull { it.user.id == userId }?.let { "${it.firebasePath}/diceSkin" }
+
     fun reactionDictionary(from: UserReaction): Map<String, Any> = from.toFirebaseMap()
 
     fun game(from: Any?, key: String?): RemoteGame? = from.asFirebaseMap()?.toFirebaseGame(key)
 }
+
+private val Player.firebasePath: String get() = "players/$id"
 
 internal fun RemoteGame.toFirebaseMap(): Map<String, Any> =
     buildMap {
@@ -42,7 +56,10 @@ internal fun RemoteGame.toFirebaseMap(): Map<String, Any> =
     }
 
 internal fun Map<*, *>.toFirebaseGame(key: String?): RemoteGame {
-    val players = get("players").asFirebaseMapList().map { player -> player.toFirebasePlayer() }
+    val players = get("players").asFirebaseKeyedMaps().map { (slot, player) ->
+        // Older iOS games stored the same player id in every slot.
+        player.toFirebasePlayer(slotId = slot.toLongOrNull())
+    }
     val currentPlayerIndex = int("currentPlayerIndex") ?: 0
     // Older clients can leave a previous finish timestamp behind after a rematch.
     val finishedAt = long("finishedAt")?.takeIf {

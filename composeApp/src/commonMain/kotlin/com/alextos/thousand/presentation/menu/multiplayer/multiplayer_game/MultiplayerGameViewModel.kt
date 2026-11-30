@@ -16,6 +16,7 @@ import com.alextos.thousand.domain.repository.MultiplayerRepository
 import com.alextos.thousand.domain.service.GamePresenceObserver
 import com.alextos.thousand.domain.service.GamePresenceObserverDelegate
 import com.alextos.thousand.domain.service.AchievementService
+import com.alextos.thousand.domain.service.DiceSkinService
 import com.alextos.thousand.domain.service.NativeAccountService
 import com.alextos.thousand.domain.service.ShakeDeviceObserver
 import com.alextos.thousand.domain.service.ShakeDeviceObserverDelegate
@@ -58,6 +59,7 @@ class MultiplayerGameViewModel(
     private val updateGame: UpdateGameUseCase,
     private val finishRemoteGame: FinishRemoteGameUseCase,
     private val achievementService: AchievementService,
+    private val diceSkinService: DiceSkinService,
     private val getAllUsersUseCase: GetAllUsersUseCase,
 ) : ViewModel(), ShakeDeviceObserverDelegate, GamePresenceObserverDelegate {
     private val gameId = savedStateHandle.toRoute<MultiplayerRoute.MultiplayerGame>().gameId
@@ -93,6 +95,9 @@ class MultiplayerGameViewModel(
                     showMessagesIfNeeded(previous, game)
                     showReactionIfNeeded(game.reaction)
                     handleGameUpdate(game)
+                    if (previous == null || (previous.isFinished() && !game.isFinished())) {
+                        viewModelScope.launch { publishDiceSkin() }
+                    }
                     checkObservedAchievements(previous, game)
                 }
         }
@@ -121,6 +126,7 @@ class MultiplayerGameViewModel(
 
         isUserAwayFromGame = false
         updateCurrentUserPresence(isOnline = true)
+        viewModelScope.launch { publishDiceSkin() }
     }
 
     override fun onCleared() {
@@ -225,6 +231,23 @@ class MultiplayerGameViewModel(
             } catch (e: Exception) {
                 _events.emit(MultiplayerGameEvent.Error(e.message ?: "Ошибка при обновлении статуса игрока"))
             }
+        }
+    }
+
+    private suspend fun publishDiceSkin() {
+        val game = remoteGame ?: return
+        if (game.isFinished()) return
+        val player = game.players.firstOrNull { it.user.id == accountService.userId.value } ?: return
+
+        try {
+            val skin = diceSkinService.selection.first().active
+            if (skin != player.diceSkin) {
+                multiplayerRepository.updatePlayerDiceSkin(game, skin)
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // Retry on the next roll or return to the game.
         }
     }
 
@@ -349,6 +372,7 @@ class MultiplayerGameViewModel(
 
         viewModelScope.launch {
             try {
+                publishDiceSkin()
                 multiplayerRepository.updateGame(newGame)
             } catch (e: CancellationException) {
                 throw e

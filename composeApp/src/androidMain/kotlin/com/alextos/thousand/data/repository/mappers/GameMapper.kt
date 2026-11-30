@@ -15,10 +15,13 @@ internal fun RemoteGame.toDatabaseMap(): Map<String, Any> =
 
 internal fun RemoteGame.toDatabaseUpdateMap(): Map<String, Any?> =
     toDatabaseMap()
-        .filterKeys { key -> key != "onlinePlayerIds" && key != "memberIds" && (key != "reaction" || reaction == null) }
+        .filterKeys { key ->
+            key != "onlinePlayerIds" && key != "memberIds" && key != "players" && (key != "reaction" || reaction == null)
+        }
         .mapValues { entry -> entry.value as Any? }
         .toMutableMap()
         .apply {
+            putAll(FirebaseGameMapper.playerUpdates(this@toDatabaseUpdateMap))
             if (currentRoll == null) {
                 put("currentRoll", null)
             }

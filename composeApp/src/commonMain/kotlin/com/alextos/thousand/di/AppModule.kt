@@ -20,6 +20,7 @@ import com.alextos.thousand.domain.repository.AchievementStore
 import com.alextos.thousand.domain.repository.GameRepository
 import com.alextos.thousand.domain.repository.MultiplayerRepository
 import com.alextos.thousand.domain.service.AchievementService
+import com.alextos.thousand.domain.service.DiceSkinService
 import com.alextos.thousand.domain.service.GamePresenceObserver
 import com.alextos.thousand.domain.service.NativeAccountService
 import com.alextos.thousand.domain.service.ShakeDeviceObserver
@@ -99,6 +100,7 @@ fun appModule(
     single<AchievementDao> { get<ThousandDatabase>().achievementDao() }
     single<AchievementStore> { RoomAchievementStore(get(), get()) }
     single { AchievementService(get()) }
+    single { DiceSkinService(get(), get()) }
     single<KeyValueStorage> { DataStoreKeyValueStorage(get()) }
     single<StorageService> { StorageServiceImpl(get()) }
     single<GameRepository> {

@@ -254,11 +254,13 @@ private class PlayersStorage : StorageService {
     override val isShakeEnabled = MutableStateFlow(true)
     override val isNotificationEnabled = MutableStateFlow(true)
     override val isFirstLaunch = MutableStateFlow(false)
+    override val selectedDiceSkin = MutableStateFlow(DiceSkin.Standard)
     override suspend fun clear() = error("Unused")
     override suspend fun setManualInputEnabled(isEnabled: Boolean) { isManualInputEnabled.value = isEnabled }
     override suspend fun setShakeEnabled(isEnabled: Boolean) { isShakeEnabled.value = isEnabled }
     override suspend fun setNotificationEnabled(isEnabled: Boolean) { isNotificationEnabled.value = isEnabled }
     override suspend fun setFirstLaunch(isFirstLaunch: Boolean) { this.isFirstLaunch.value = isFirstLaunch }
+    override suspend fun setDiceSkin(skin: DiceSkin) { selectedDiceSkin.value = skin }
 }
 
 private class PlayersRepository(initial: List<User>) : GameRepository {

@@ -1,11 +1,13 @@
 package com.alextos.thousand.presentation.components
 
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Icon
+import androidx.compose.foundation.Image
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.unit.dp
+import com.alextos.thousand.domain.models.DiceSkin
 import com.alextos.thousand.domain.models.DieValue
 import org.jetbrains.compose.resources.painterResource
 import thousand.composeapp.generated.resources.Res
@@ -16,14 +18,27 @@ import thousand.composeapp.generated.resources.die_6
 import thousand.composeapp.generated.resources.die_3
 import thousand.composeapp.generated.resources.die_2
 
+private val invertedDiceColors = ColorFilter.colorMatrix(
+    ColorMatrix(
+        floatArrayOf(
+            -1f, 0f, 0f, 0f, 255f,
+            0f, -1f, 0f, 0f, 255f,
+            0f, 0f, -1f, 0f, 255f,
+            0f, 0f, 0f, 1f, 0f,
+        ),
+    ),
+)
+
 @Composable
 fun SingleDieView(
     modifier: Modifier = Modifier.size(32.dp),
-    dieValue: DieValue
+    dieValue: DieValue,
+    skin: DiceSkin = DiceSkin.Standard,
+    contentDescription: String? = dieValue.value.toString(),
 ) {
-    Icon(
+    Image(
         modifier = modifier,
-        tint = Color.Unspecified,
+        colorFilter = if (skin == DiceSkin.Inverted) invertedDiceColors else null,
         painter = painterResource(
             when(dieValue) {
                 DieValue.ONE -> Res.drawable.die_1
@@ -34,6 +49,6 @@ fun SingleDieView(
                 DieValue.SIX -> Res.drawable.die_6
             }
         ),
-        contentDescription = dieValue.value.toString()
+        contentDescription = contentDescription,
     )
 }

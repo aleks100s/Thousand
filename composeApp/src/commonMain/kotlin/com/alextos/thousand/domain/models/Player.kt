@@ -6,7 +6,8 @@ data class Player(
     var currentScore: Int = 0,
     var isWinner: Boolean = false,
     var boltCount: Int = 0,
-    var hasPassedStartLimit: Boolean = false
+    var hasPassedStartLimit: Boolean = false,
+    val diceSkin: DiceSkin = DiceSkin.Standard,
 ) {
     fun isBot(): Boolean = user.kind == UserKind.Bot
 

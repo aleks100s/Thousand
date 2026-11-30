@@ -164,6 +164,7 @@ private class FakeMultiplayerRepository : MultiplayerRepository {
     override fun observeGame(key: String): Flow<RemoteGame> = error("Unused")
     override suspend fun sendReaction(gameKey: String, reaction: UserReaction) = Unit
     override suspend fun updateGame(game: RemoteGame) = Unit
+    override suspend fun updatePlayerDiceSkin(game: RemoteGame, skin: DiceSkin) = Unit
     override suspend fun updatePlayerOnlineStatus(gameKey: String, isOnline: Boolean) = Unit
     override suspend fun saveGameResult(game: RemoteGame): FinishedGameSaveResult? = null
     override suspend fun deleteGame(key: String) = Unit

@@ -1,6 +1,10 @@
 package com.alextos.thousand.domain.models
 
-enum class AchievementId(val storageId: String, val image: AchievementImage) {
+enum class AchievementId(
+    val storageId: String,
+    val image: AchievementImage,
+    val diceSkinReward: DiceSkin = DiceSkin.Inverted,
+) {
     MultiplayerWin("multiplayer_win", AchievementImage.Win),
     BotWin("bot_win", AchievementImage.Win),
     WinWithinTenTurns("win_within_ten_turns", AchievementImage.Win),

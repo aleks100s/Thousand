@@ -12,7 +12,7 @@ import { createRollDurations, ROLL_DURATION_MS } from './roll-timing';
 
 type Request = { presentationId: string; values: number[]; animate: boolean; scoringIndices?: number[]; scoreText?: string };
 type Bounds = { left: number; top: number; right: number; bottom: number };
-type Configuration = { request: Request | null; bounds: Bounds; background: string; active: boolean; promptText?: string; isOpponentTurn?: boolean; header?: HeaderState | null; idleText?: string; messages?: SceneMessage[]; advice?: string | null; turnScore?: number };
+type Configuration = { request: Request | null; bounds: Bounds; background: string; active: boolean; promptText?: string; isOpponentTurn?: boolean; header?: HeaderState | null; idleText?: string; messages?: SceneMessage[]; advice?: string | null; turnScore?: number; skin?: 'standard' | 'inverted'; isPreview?: boolean };
 type NativeWindow = Window & {
   DiceNative?: { postMessage(message: string): void };
   webkit?: { messageHandlers?: { diceScene?: { postMessage(message: string): void } } };
@@ -82,12 +82,12 @@ try {
     const point = new THREE.Vector3().fromBufferAttribute(vertices, i);
     return [point.toArray().map(v => v.toFixed(5)).join(','), point] as const;
   })).values()];
-  const ivory = new THREE.MeshStandardMaterial({ color: '#fffdf4', roughness: .28, metalness: .02 });
+  const bodyMaterial = new THREE.MeshStandardMaterial({ color: '#fffdf4', roughness: .28, metalness: .02 });
   // Nested back-face shells create a bright silhouette without a bloom pass or an idle render loop.
   const haloMaterials = [.55, .34, .2, .11, .05, .02].map(opacity => new THREE.MeshBasicMaterial({
     color: designColors.Scoring, transparent: true, opacity, side: THREE.BackSide, depthWrite: false, toneMapped: false,
   }));
-  const ink = new THREE.MeshStandardMaterial({ color: '#202625', roughness: .6 });
+  const pipMaterial = new THREE.MeshStandardMaterial({ color: '#202625', roughness: .6 });
   const pipGeometry = new THREE.CircleGeometry(.075, 20);
   const patterns: [number, number][][] = [
     [[0, 0]], [[-.23, .23], [.23, -.23]],
@@ -101,6 +101,7 @@ try {
   let rollDurations: number[] = [];
   let targets: THREE.Vector3[] = [];
   let scale = 1;
+  let previewLaunch: THREE.Vector3 | null = null;
   const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
   const ray = new THREE.Raycaster();
   function worldPoint(x: number, y: number): THREE.Vector3 {
@@ -124,6 +125,18 @@ try {
     return { min, max };
   }
   function layout() {
+    previewLaunch = null;
+    if (config.isPreview) {
+      scale = Math.min(2.35, worldPoint(.82, .55).distanceTo(worldPoint(.18, .55)) / 2);
+      previewLaunch = worldPoint(.02, .92);
+      targets = dice.map(die => {
+        die.scale.setScalar(scale);
+        const target = worldPoint(.5, .57);
+        target.y = scale * .51;
+        return target;
+      });
+      return;
+    }
     const landscape = canvas.clientWidth > canvas.clientHeight;
     const left = landscape ? Math.max(.16, config.bounds.left) : config.bounds.left;
     const right = landscape ? Math.min(.84, config.bounds.right) : config.bounds.right;
@@ -202,13 +215,13 @@ try {
     halos = [];
     dice = (request?.values ?? []).map((_, index) => {
       const die = new THREE.Group();
-      const body = new THREE.Mesh(geometry, ivory);
+      const body = new THREE.Mesh(geometry, bodyMaterial);
       body.castShadow = true;
       body.receiveShadow = true;
       die.add(body);
       const halo = new THREE.Group();
       halo.visible = false;
-      if (request?.scoringIndices?.includes(index)) {
+      if (!config.isPreview && request?.scoringIndices?.includes(index)) {
         haloMaterials.forEach((material, layer) => {
           const shell = new THREE.Mesh(geometry, material);
           shell.scale.setScalar(1.05 + layer * .045);
@@ -221,7 +234,7 @@ try {
       faceNormals.forEach((normal, index) => {
         const rotation = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), normal);
         patterns[index].forEach(([x, y]) => {
-          const pip = new THREE.Mesh(pipGeometry, ink);
+          const pip = new THREE.Mesh(pipGeometry, pipMaterial);
           pip.position.copy(new THREE.Vector3(x, y, .501).applyQuaternion(rotation));
           pip.quaternion.copy(rotation);
           die.add(pip);
@@ -245,6 +258,11 @@ try {
       die.position.x += Math.sin(progress * Math.PI * 2 + i) * motion * scale * .35;
       die.position.y += Math.abs(Math.sin(progress * Math.PI * 3)) * remaining * scale * .65;
       die.position.z += direction * motion * scale * .4;
+      if (previewLaunch) {
+        die.position.x += (previewLaunch.x - target.x) * motion;
+        die.position.z += (previewLaunch.z - target.z) * motion;
+        die.position.y += Math.sin(progress * Math.PI) * remaining * scale * .65;
+      }
       const spin = new THREE.Quaternion().setFromEuler(new THREE.Euler(
         direction * motion * Math.PI * 4,
         motion * Math.PI * (3 + i),
@@ -255,7 +273,7 @@ try {
   }
   function render() { renderer.render(scene, camera); }
   function positionResult() {
-    if (!config.request || !dice.length) { result.hidden = true; return; }
+    if (config.isPreview || !config.request || !dice.length) { result.hidden = true; return; }
     score.textContent = config.request.scoreText ?? '0 очков';
     prompt.textContent = config.isOpponentTurn ? 'ход противника' : '';
     prompt.hidden = !prompt.textContent;
@@ -313,6 +331,9 @@ try {
         top: Math.max(0, (next.bounds.top * fullHeight - headerHeight) / tableHeight),
         bottom: Math.min(1, (next.bounds.bottom * fullHeight - headerHeight) / tableHeight),
       } };
+      const inverted = next.skin === 'inverted';
+      bodyMaterial.color.set(inverted ? '#101212' : '#fffdf4');
+      pipMaterial.color.set(inverted ? '#fffdf4' : '#202625');
       if (camera.aspect !== canvas.clientWidth / Math.max(canvas.clientHeight, 1)) {
         renderer.setSize(Math.max(canvas.clientWidth, 1), Math.max(canvas.clientHeight, 1), false);
         camera.aspect = canvas.clientWidth / Math.max(canvas.clientHeight, 1);

@@ -72,10 +72,18 @@ class DiceSceneCoordinator(private val onFinished: () -> Unit) {
         val request = roll?.let {
             DiceSceneRequest("$session-${++sequence}", it.dice.map { die -> die.value.value }, animate && !initial && _state.value.active, score = it.result)
         }
+        present(request, next.history)
+    }
+
+    fun startPreview(value: Int) {
+        present(DiceSceneRequest("$session-${++sequence}", listOf(value), animate = _state.value.active))
+    }
+
+    private fun present(request: DiceSceneRequest?, history: List<DiceRoll> = emptyList()) {
         _state.value = _state.value.copy(
             request = request,
             completed = request == null,
-            currentTurn = next.history,
+            currentTurn = history,
             phase = when {
                 failed -> DiceScenePhase.Error
                 !_state.value.ready -> DiceScenePhase.Loading

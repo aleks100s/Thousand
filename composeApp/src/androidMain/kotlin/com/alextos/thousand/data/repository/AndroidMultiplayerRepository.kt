@@ -6,6 +6,7 @@ import com.alextos.thousand.data.repository.mappers.toDatabaseMap
 import com.alextos.thousand.data.repository.mappers.toDatabaseUpdateMap
 import com.alextos.thousand.data.repository.mappers.toGame
 import com.alextos.thousand.data.repository.mappers.toLobby
+import com.alextos.thousand.domain.models.DiceSkin
 import com.alextos.thousand.domain.models.GameButton
 import com.alextos.thousand.domain.repository.LobbyNotFoundException
 import com.alextos.thousand.domain.repository.MultiplayerRepository
@@ -337,8 +338,22 @@ class AndroidMultiplayerRepository : MultiplayerRepository {
                     continuation.resume(Unit)
                 }
                 .addOnFailureListener {
-                    continuation.cancel(logFailure("updateGame", it))
+                    continuation.resumeWithException(logFailure("updateGame", it))
                 }
+        }
+    }
+
+    override suspend fun updatePlayerDiceSkin(game: RemoteGame, skin: DiceSkin) {
+        val userId = Firebase.auth.currentUser?.uid ?: return
+        val path = FirebaseGameMapper.diceSkinPath(game, userId) ?: return
+        suspendCancellableCoroutine<Unit> { continuation ->
+            FirebaseDatabase.getInstance().reference
+                .child(GAMES_NODE)
+                .child(game.key)
+                .child(path)
+                .setValue(skin.storageId)
+                .addOnSuccessListener { continuation.resume(Unit) }
+                .addOnFailureListener { continuation.resumeWithException(logFailure("updatePlayerDiceSkin", it)) }
         }
     }
 

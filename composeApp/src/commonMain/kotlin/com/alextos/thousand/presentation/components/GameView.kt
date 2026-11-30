@@ -31,6 +31,7 @@ import com.alextos.thousand.domain.usecase.game.TutorialNextAction
 import com.alextos.thousand.domain.usecase.game.server.GameAction
 import com.alextos.thousand.domain.usecase.game.server.GameState
 import com.alextos.thousand.domain.models.DiceRoll
+import com.alextos.thousand.domain.models.DiceSkin
 import com.alextos.thousand.domain.models.GameButton
 import com.alextos.thousand.presentation.menu.play_game.components.ManualDiceInputView
 import androidx.compose.runtime.collectAsState
@@ -44,6 +45,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntSize
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.alextos.thousand.domain.service.DiceSkinService
+import com.alextos.thousand.domain.service.DiceSkinSelection
 import com.alextos.thousand.presentation.components.dice.DiceSceneBounds
 import com.alextos.thousand.presentation.components.dice.DiceSceneConfiguration
 import com.alextos.thousand.presentation.components.dice.DiceSceneCoordinator
@@ -52,6 +56,7 @@ import com.alextos.thousand.presentation.components.dice.DiceSceneSurface
 import com.alextos.thousand.presentation.components.dice.DiceSceneHeader
 import com.alextos.thousand.presentation.components.dice.DiceSceneEvent
 import kotlinx.coroutines.delay
+import org.koin.compose.koinInject
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -91,6 +96,13 @@ private fun GameField(
     val latestAction = rememberUpdatedState(onAction)
     val coordinator = remember { DiceSceneCoordinator { latestAction.value(GameAction.FinishRoll) } }
     val presentation by coordinator.state.collectAsState()
+    val player = state.currentPlayer
+    val skin = if (!state.isOnlineGame && player?.isMain() == true) {
+        val selection by koinInject<DiceSkinService>().selection.collectAsStateWithLifecycle(initialValue = DiceSkinSelection())
+        selection.active
+    } else {
+        player?.diceSkin ?: DiceSkin.Standard
+    }
     var headerAnimating by remember { mutableStateOf(false) }
     LaunchedEffect(headerAnimating, presentation.active, presentation.phase) {
         if (!presentation.active || presentation.phase == DiceScenePhase.Error) headerAnimating = false
@@ -130,6 +142,7 @@ private fun GameField(
         messages = messages,
         turnScore = state.currentTurn.sumOf { it.result },
         advice = state.tutorialAdvice.takeIf { presentation.showResult && !headerAnimating },
+        skin = skin,
     )
     Box(Modifier.fillMaxSize().onSizeChanged { fieldSize = it }, contentAlignment = Alignment.Center) {
         DiceSceneSurface(
@@ -171,6 +184,7 @@ private fun GameField(
             TurnHistoryView(
                 Modifier.align(Alignment.TopStart).padding(top = headerSize).onSizeChanged { historyHeight = it.height }.padding(16.dp),
                 state.currentTurn,
+                skin,
             )
         }
         val showActions = presentation.actionsEnabled && !headerAnimating && presentation.currentTurn == state.currentTurn
@@ -180,6 +194,7 @@ private fun GameField(
                 .alpha(if (showActions) 1f else 0f)
                 .then(if (showActions) Modifier else Modifier.clearAndSetSemantics {}),
             state, isManualInputEnabled,
+            skin = skin,
             onAction = { action ->
                 if (action == GameAction.FinishTurn) coordinator.clearCompletedRoll()
                 onAction(action)
@@ -193,7 +208,8 @@ private fun GameField(
 @Composable
 private fun TurnHistoryView(
     modifier: Modifier,
-    turn: List<DiceRoll>
+    turn: List<DiceRoll>,
+    skin: DiceSkin,
 ) {
     val rolls = remember(turn) {
         turn.dropLast(1)
@@ -201,7 +217,7 @@ private fun TurnHistoryView(
 
     Column(modifier) {
         rolls.forEach { roll ->
-            RollHistoryView(roll)
+            RollHistoryView(roll, skin)
         }
 
         HorizontalDivider(Modifier.width(80.dp), color = Color.White)
@@ -211,10 +227,10 @@ private fun TurnHistoryView(
 }
 
 @Composable
-private fun RollHistoryView(roll: DiceRoll) {
+private fun RollHistoryView(roll: DiceRoll, skin: DiceSkin) {
     Row {
         roll.dice.forEach { die ->
-            SingleDieView(Modifier.size(16.dp), die.value)
+            SingleDieView(Modifier.size(16.dp), die.value, skin)
         }
     }
 }
@@ -225,6 +241,7 @@ private fun ButtonsView(
     modifier: Modifier,
     state: GameState,
     isManualInputEnabled: Boolean,
+    skin: DiceSkin,
     onAction: (GameAction) -> Unit,
     onFinishGame: () -> Unit,
     actionsEnabled: Boolean,
@@ -242,7 +259,8 @@ private fun ButtonsView(
             }
         ) {
             ManualDiceInputView(
-                count = state.rollAbility.count
+                count = state.rollAbility.count,
+                skin = skin,
             ) {
                 isManualInputShown = false
                 onAction(GameAction.ApplyRoll(it))

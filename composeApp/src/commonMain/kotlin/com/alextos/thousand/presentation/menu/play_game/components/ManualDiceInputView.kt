@@ -18,12 +18,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import com.alextos.thousand.domain.models.Die
+import com.alextos.thousand.domain.models.DiceSkin
 import com.alextos.thousand.domain.models.DieValue
 import com.alextos.thousand.presentation.components.SingleDieView
 
 @Composable
 fun ManualDiceInputView(
     count: Int,
+    skin: DiceSkin = DiceSkin.Standard,
     onSubmit: (List<Die>) -> Unit
 ) {
     val dice = remember { mutableStateListOf<Die>() }
@@ -41,7 +43,7 @@ fun ManualDiceInputView(
             Text("Результат:")
 
             dice.forEach {
-                SingleDieView(dieValue = it.value)
+                SingleDieView(dieValue = it.value, skin = skin)
             }
         }
 
@@ -60,7 +62,8 @@ fun ManualDiceInputView(
                         )
                         .clip(RoundedCornerShape(4.dp))
                         .size(48.dp),
-                    dieValue = dieValue
+                    dieValue = dieValue,
+                    skin = skin,
                 )
             }
         }

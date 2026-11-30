@@ -85,7 +85,8 @@ fun PlayerProfileScreen(
                 .fillMaxSize(),
         ) {
             PlayerProfileView(
-                user = state.user,
+                state = state,
+                onAction = viewModel::onAction,
             )
 
             if (state.isDeleteInProgress) {

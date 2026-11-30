@@ -208,8 +208,7 @@ final class IOSMultiplayerRepository: MultiplayerRepository {
         let snapshot = try await databaseOperation("startGame.readLobby") {
             try await lobbyReference.getData()
         }
-        let data = snapshot.value as? [String: [String: Any]]
-        guard let lobby = lobby(from: data?[key] ?? [:], key: key) else {
+        guard let lobby = lobby(from: snapshot.value, key: key) else {
             let error = NSError(
                 domain: "IOSMultiplayerRepository",
                 code: 1,
@@ -227,7 +226,8 @@ final class IOSMultiplayerRepository: MultiplayerRepository {
                 currentScore: 0,
                 isWinner: false,
                 boltCount: 0,
-                hasPassedStartLimit: false
+                hasPassedStartLimit: false,
+                diceSkin: DiceSkin.standard
             )
         }
         let game = RemoteGame(
@@ -327,6 +327,20 @@ final class IOSMultiplayerRepository: MultiplayerRepository {
                 .child(FirebasePath.games)
                 .child(game.key)
                 .updateChildValues(updateDictionary(from: game))
+        }
+    }
+
+    func updatePlayerDiceSkin(game: RemoteGame, skin: DiceSkin) async throws {
+        guard let userId = Auth.auth().currentUser?.uid,
+              let path = FirebaseGameMapper.shared.diceSkinPath(game: game, userId: userId) else {
+            return
+        }
+        try await databaseOperation("updatePlayerDiceSkin") {
+            try await Database.database().reference()
+                .child(FirebasePath.games)
+                .child(game.key)
+                .child(path)
+                .setValue(skin.storageId)
         }
     }
 

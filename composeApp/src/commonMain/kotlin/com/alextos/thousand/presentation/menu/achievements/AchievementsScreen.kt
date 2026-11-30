@@ -1,6 +1,7 @@
 package com.alextos.thousand.presentation.menu.achievements
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -24,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -96,6 +98,7 @@ private fun AchievementsContent(
 internal fun AchievementCard(
     achievement: AchievementDefinition,
     unlockedAt: Instant?,
+    onClick: (() -> Unit)? = null,
 ) {
     val isHidden = achievement.visibility == AchievementVisibility.Hidden && unlockedAt == null
     Surface(
@@ -108,6 +111,7 @@ internal fun AchievementCard(
         Row(
             modifier = Modifier
                 .appPanel(outline = AppColors.OutlineSubtle)
+                .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
                 .drawWithContent {
                     drawContent()
                     if (unlockedAt == null) drawRect(Color.Black.copy(alpha = 0.30f))
@@ -175,7 +179,10 @@ internal fun AchievementCard(
 }
 
 @Composable
-internal fun AchievementList(unlocked: Map<AchievementId, Instant>) {
+internal fun AchievementList(
+    unlocked: Map<AchievementId, Instant>,
+    onAchievementClick: (AchievementId) -> Unit,
+) {
     val achievements = remember(unlocked) {
         AchievementCatalog.all.sortedBy { achievement ->
             when {
@@ -187,7 +194,12 @@ internal fun AchievementList(unlocked: Map<AchievementId, Instant>) {
     }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         achievements.forEach { achievement ->
-            AchievementCard(achievement, unlocked[achievement.id])
+            val unlockedAt = unlocked[achievement.id]
+            AchievementCard(
+                achievement,
+                unlockedAt,
+                onClick = if (unlockedAt != null) ({ onAchievementClick(achievement.id) }) else null,
+            )
         }
     }
 }

@@ -39,7 +39,10 @@
         "players": {
           ".write": "auth != null && newData.exists()",
           "$slot": {
-            ".validate": "!data.parent().exists() || (data.exists() && newData.child('user/id').val() === data.child('user/id').val())"
+            ".validate": "!data.parent().exists() || (data.exists() && newData.child('user/id').val() === data.child('user/id').val())",
+            "diceSkin": {
+              ".validate": "newData.isString() && (newData.val() === 'standard' || newData.val() === 'inverted') && (newData.val() === data.val() || (!data.parent().exists() && newData.val() === 'standard') || data.parent().child('user/id').val() === auth.uid)"
+            }
           }
         },
         "$field": {

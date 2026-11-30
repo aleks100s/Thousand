@@ -2,6 +2,7 @@ package com.alextos.thousand.presentation.components.dice
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import com.alextos.thousand.domain.models.DiceSkin
 import com.alextos.thousand.presentation.components.GameMessageBubble
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
@@ -30,6 +31,8 @@ data class DiceSceneConfiguration(
     val messages: List<GameMessageBubble> = emptyList(),
     val advice: String? = null,
     val turnScore: Int = 0,
+    val skin: DiceSkin = DiceSkin.Standard,
+    val isPreview: Boolean = false,
 ) {
     val idleText: String get() = if (gameFinished) "Игра окончена" else "Вы в игре!"
     val promptText: String get() = when {
@@ -41,6 +44,8 @@ data class DiceSceneConfiguration(
     fun script(): String {
         val message = buildJsonObject {
             put("active", active)
+            put("skin", skin.storageId)
+            put("isPreview", isPreview)
             put("turnScore", turnScore)
             put("idleText", idleText)
             put("promptText", promptText)

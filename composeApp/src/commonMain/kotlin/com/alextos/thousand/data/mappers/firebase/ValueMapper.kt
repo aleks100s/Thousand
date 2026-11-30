@@ -6,12 +6,15 @@ internal fun Any?.asFirebaseMap(): Map<*, *>? =
     this as? Map<*, *>
 
 internal fun Any?.asFirebaseMapList(): List<Map<*, *>> =
+    asFirebaseKeyedMaps().map { (_, value) -> value }
+
+internal fun Any?.asFirebaseKeyedMaps(): List<Pair<String, Map<*, *>>> =
     when (this) {
-        is List<*> -> mapNotNull { item -> item.asFirebaseMap() }
+        is List<*> -> mapIndexedNotNull { index, item -> item.asFirebaseMap()?.let { index.toString() to it } }
         is Map<*, *> -> entries
             .sortedWith(compareBy<Map.Entry<*, *>> { entry -> entry.key.toString().toIntOrNull() ?: Int.MAX_VALUE }
                 .thenBy { entry -> entry.key.toString() })
-            .mapNotNull { entry -> entry.value.asFirebaseMap() }
+            .mapNotNull { (key, value) -> value.asFirebaseMap()?.let { key.toString() to it } }
         else -> emptyList()
     }
 

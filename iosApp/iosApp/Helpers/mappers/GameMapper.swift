@@ -9,6 +9,11 @@ extension IOSMultiplayerRepository {
         var dictionary = dictionary(from: game)
         dictionary.removeValue(forKey: FirebaseGameKey.onlinePlayerIds)
         dictionary.removeValue(forKey: "memberIds")
+        dictionary.removeValue(forKey: "players")
+        let players = FirebaseGameMapper.shared.playerUpdates(from: game)
+        for (path, value) in swiftDictionary(from: players) {
+            dictionary[path] = value
+        }
         dictionary.removeValue(forKey: FirebaseGameKey.reaction)
         if !game.isFinished() && game.finishedAt != nil {
             dictionary[FirebaseGameKey.finishedAt] = NSNull()

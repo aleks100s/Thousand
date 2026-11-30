@@ -1,5 +1,6 @@
 package com.alextos.thousand.domain.service
 
+import com.alextos.thousand.domain.models.DiceSkin
 import kotlinx.coroutines.flow.Flow
 
 interface StorageService {
@@ -11,6 +12,8 @@ interface StorageService {
 
     val isFirstLaunch: Flow<Boolean>
 
+    val selectedDiceSkin: Flow<DiceSkin>
+
     suspend fun setManualInputEnabled(isEnabled: Boolean)
 
     suspend fun setShakeEnabled(isEnabled: Boolean)
@@ -18,6 +21,8 @@ interface StorageService {
     suspend fun setNotificationEnabled(isEnabled: Boolean)
 
     suspend fun setFirstLaunch(isFirstLaunch: Boolean)
+
+    suspend fun setDiceSkin(skin: DiceSkin)
 
     suspend fun clear()
 }
