@@ -5,6 +5,7 @@ import woodGrain from '../../../composeApp/src/commonMain/composeResources/drawa
 import winterFrost from '../../../composeApp/src/commonMain/composeResources/drawable/winter_dice_frost.jpg?inline';
 import fireFlames from '../../../composeApp/src/commonMain/composeResources/drawable/fire_dice_flames.jpg?inline';
 import ironSurface from '../../../composeApp/src/commonMain/composeResources/drawable/iron_dice_surface.jpg?inline';
+import rottenMold from '../../../composeApp/src/commonMain/composeResources/drawable/rotten_dice_mold.jpg?inline';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { faceNormals, orientationFor } from './orientation';
@@ -25,6 +26,7 @@ const diceColors = {
   winter: { body: '#224d94', pip: '#8de2ff' },
   fire: { body: '#e75e22', pip: '#151515' },
   iron: { body: '#9ea3a8', pip: '#535c66' },
+  rotten: { body: '#f4eedd', pip: '#ffffff' },
 };
 type DiceSkin = keyof typeof diceColors;
 type Configuration = { request: Request | null; bounds: Bounds; background: string; active: boolean; promptText?: string; isOpponentTurn?: boolean; header?: HeaderState | null; idleText?: string; messages?: SceneMessage[]; advice?: string | null; turnScore?: number; skin?: DiceSkin; isPreview?: boolean };
@@ -109,6 +111,7 @@ try {
     winter: loadFaceTexture('winter', winterFrost),
     fire: loadFaceTexture('fire', fireFlames),
     iron: loadFaceTexture('iron', ironSurface),
+    rotten: loadFaceTexture('rotten', rottenMold),
   };
 
   function loadFaceTexture(skin: DiceSkin, source: string) {
@@ -124,6 +127,19 @@ try {
   }
 
   const roundPipGeometry = new THREE.CircleGeometry(.075, 20);
+  const holeCanvas = document.createElement('canvas');
+  holeCanvas.width = holeCanvas.height = 64;
+  const holeContext = holeCanvas.getContext('2d')!;
+  const holeGradient = holeContext.createRadialGradient(30, 29, 0, 30, 29, 32);
+  holeGradient.addColorStop(0, '#050604');
+  holeGradient.addColorStop(.67, '#080a06');
+  holeGradient.addColorStop(.84, '#25281b');
+  holeGradient.addColorStop(1, '#a4a88a');
+  holeContext.fillStyle = holeGradient;
+  holeContext.fillRect(0, 0, 64, 64);
+  const holeTexture = new THREE.CanvasTexture(holeCanvas);
+  holeTexture.colorSpace = THREE.SRGBColorSpace;
+
   const starShape = new THREE.Shape();
   for (let index = 0; index < 10; index++) {
     const angle = Math.PI / 2 + index * Math.PI / 5;
@@ -138,6 +154,7 @@ try {
     iron: new THREE.CylinderGeometry(.077, .094, .038, 6)
       .rotateX(Math.PI / 2)
       .translate(0, 0, .015),
+    rotten: new THREE.CircleGeometry(.092, 24),
   };
   let pipGeometry: THREE.BufferGeometry = roundPipGeometry;
   let pips: THREE.Mesh[] = [];
@@ -156,6 +173,11 @@ try {
     bodyMaterial.roughness = texture ? .64 : .28;
     bodyMaterial.metalness = iron ? .24 : texture ? 0 : .02;
     pipMaterial.color.set(colors.pip);
+    const pipMap = selectedSkin === 'rotten' ? holeTexture : null;
+    if (pipMaterial.map !== pipMap) {
+      pipMaterial.map = pipMap;
+      pipMaterial.needsUpdate = true;
+    }
     pipMaterial.roughness = iron ? .35 : .6;
     pipMaterial.metalness = iron ? .3 : 0;
     const nextPipGeometry = pipGeometries[selectedSkin] ?? roundPipGeometry;

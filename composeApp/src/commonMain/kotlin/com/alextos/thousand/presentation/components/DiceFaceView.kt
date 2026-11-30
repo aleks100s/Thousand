@@ -24,6 +24,7 @@ import org.jetbrains.compose.resources.imageResource
 import thousand.composeapp.generated.resources.Res
 import thousand.composeapp.generated.resources.fire_dice_flames
 import thousand.composeapp.generated.resources.iron_dice_surface
+import thousand.composeapp.generated.resources.rotten_dice_mold
 import thousand.composeapp.generated.resources.winter_dice_frost
 import kotlin.math.PI
 import kotlin.math.cos
@@ -62,6 +63,7 @@ internal fun DiceFaceView(modifier: Modifier, dieValue: DieValue, skin: DiceSkin
         DiceSkin.Winter -> imageResource(Res.drawable.winter_dice_frost)
         DiceSkin.Fire -> imageResource(Res.drawable.fire_dice_flames)
         DiceSkin.Iron -> imageResource(Res.drawable.iron_dice_surface)
+        DiceSkin.Rotten -> imageResource(Res.drawable.rotten_dice_mold)
         else -> null
     }
     val pipVertices = when (skin) {
@@ -86,6 +88,7 @@ internal fun DiceFaceView(modifier: Modifier, dieValue: DieValue, skin: DiceSkin
                     DiceSkin.Winter -> listOf(Color(0xFF3969AE), Color(0xFF163C78))
                     DiceSkin.Fire -> listOf(Color(0xFFFA9D32), Color(0xFFDE4622))
                     DiceSkin.Iron -> listOf(Color(0xFFB6BABD), Color(0xFF747A80))
+                    DiceSkin.Rotten -> listOf(Color(0xFFF4EEDD), Color(0xFFB6B397))
                     else -> listOf(Color(0xFF303134), Color(0xFF0A0A0C))
                 },
                 start = faceOrigin,
@@ -93,12 +96,12 @@ internal fun DiceFaceView(modifier: Modifier, dieValue: DieValue, skin: DiceSkin
             )
             val pipRadius = side * when (skin) {
                 DiceSkin.Starry -> .105f
-                DiceSkin.Iron -> .092f
+                DiceSkin.Iron, DiceSkin.Rotten -> .092f
                 else -> .075f
             }
+            val pipCenters = pipPositions.getValue(dieValue).map { faceOrigin + it * side }
             val pips = Path().apply {
-                pipPositions.getValue(dieValue).forEach { position ->
-                    val center = faceOrigin + position * side
+                pipCenters.forEach { center ->
                     if (pipVertices.isNotEmpty()) {
                         pipVertices.forEachIndexed { index, vertex ->
                             val point = center + vertex * pipRadius
@@ -116,6 +119,20 @@ internal fun DiceFaceView(modifier: Modifier, dieValue: DieValue, skin: DiceSkin
                 DiceSkin.Iron -> Color(0xFF555C62)
                 else -> Color.Black
             }
+            val holes = if (skin == DiceSkin.Rotten) {
+                pipCenters.map { center ->
+                    center to Brush.radialGradient(
+                        0f to Color(0xFF050604),
+                        .67f to Color(0xFF080A06),
+                        .84f to Color(0xFF25281B),
+                        1f to Color(0xFFA4A88A),
+                        center = center - Offset(.06f, .1f) * pipRadius,
+                        radius = pipRadius.coerceAtLeast(.01f),
+                    )
+                }
+            } else {
+                emptyList()
+            }
             val textureOffset = IntOffset(faceOrigin.x.roundToInt(), faceOrigin.y.roundToInt())
             val textureSize = IntSize(side.roundToInt(), side.roundToInt())
             onDrawBehind {
@@ -125,7 +142,11 @@ internal fun DiceFaceView(modifier: Modifier, dieValue: DieValue, skin: DiceSkin
                         drawImage(texture, dstOffset = textureOffset, dstSize = textureSize)
                     }
                 }
-                drawPath(pips, pipColor)
+                if (holes.isEmpty()) {
+                    drawPath(pips, pipColor)
+                } else {
+                    holes.forEach { (center, brush) -> drawCircle(brush, radius = pipRadius, center = center) }
+                }
                 if (skin == DiceSkin.Iron) {
                     drawPath(pips, Color(0xFF30353A), style = Stroke(side * .016f))
                 }
