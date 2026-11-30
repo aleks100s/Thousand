@@ -67,6 +67,7 @@ fun PlayerProfileView(
         DiceSkinRewardSheet(
             skin = achievement.diceSkinReward,
             active = state.diceSkins.active,
+            isAvailable = achievement.diceSkinReward in state.diceSkins.available,
             isSaving = state.isDiceSkinSaving,
             saveFailed = state.diceSkinSaveFailed,
             onUse = { onAction(PlayerProfileAction.SelectDiceSkin(achievement.diceSkinReward)) },

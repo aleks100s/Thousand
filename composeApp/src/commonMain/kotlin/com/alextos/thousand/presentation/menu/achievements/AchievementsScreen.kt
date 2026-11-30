@@ -194,11 +194,10 @@ internal fun AchievementList(
     }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         achievements.forEach { achievement ->
-            val unlockedAt = unlocked[achievement.id]
             AchievementCard(
-                achievement,
-                unlockedAt,
-                onClick = if (unlockedAt != null) ({ onAchievementClick(achievement.id) }) else null,
+                achievement = achievement,
+                unlockedAt = unlocked[achievement.id],
+                onClick = { onAchievementClick(achievement.id) },
             )
         }
     }

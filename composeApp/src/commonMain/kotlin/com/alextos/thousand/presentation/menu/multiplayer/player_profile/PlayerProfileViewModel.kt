@@ -26,12 +26,7 @@ class PlayerProfileViewModel(
         observeMainUser()
         viewModelScope.launch {
             diceSkinService.selection.collect { selection ->
-                _state.update { current ->
-                    current.copy(
-                        diceSkins = selection,
-                        rewardAchievement = current.rewardAchievement?.takeIf { it in selection.achievements },
-                    )
-                }
+                _state.update { it.copy(diceSkins = selection) }
             }
         }
     }
@@ -41,12 +36,8 @@ class PlayerProfileViewModel(
             PlayerProfileAction.ShowDeleteAccountDialog -> showDeleteAccountDialog()
             PlayerProfileAction.HideDeleteAccountDialog -> hideDeleteAccountDialog()
             PlayerProfileAction.DeleteAccount -> deleteAccount()
-            is PlayerProfileAction.ShowAchievementReward -> _state.update { current ->
-                if (action.achievement in current.diceSkins.achievements) {
-                    current.copy(rewardAchievement = action.achievement, diceSkinSaveFailed = false)
-                } else {
-                    current
-                }
+            is PlayerProfileAction.ShowAchievementReward -> _state.update {
+                it.copy(rewardAchievement = action.achievement, diceSkinSaveFailed = false)
             }
             PlayerProfileAction.HideAchievementReward -> _state.update {
                 it.copy(rewardAchievement = null, diceSkinSaveFailed = false)

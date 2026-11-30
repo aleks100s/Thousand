@@ -49,6 +49,7 @@ import thousand.composeapp.generated.resources.dice_skin_already_in_use
 import thousand.composeapp.generated.resources.dice_skin_fire
 import thousand.composeapp.generated.resources.dice_skin_inverted
 import thousand.composeapp.generated.resources.dice_skin_iron
+import thousand.composeapp.generated.resources.dice_skin_locked
 import thousand.composeapp.generated.resources.dice_skin_monster
 import thousand.composeapp.generated.resources.dice_skin_red
 import thousand.composeapp.generated.resources.dice_skin_rotten
@@ -122,6 +123,7 @@ internal fun DiceSkinCarousel(
 internal fun DiceSkinRewardSheet(
     skin: DiceSkin,
     active: DiceSkin,
+    isAvailable: Boolean,
     isSaving: Boolean,
     saveFailed: Boolean,
     onUse: () -> Unit,
@@ -146,11 +148,15 @@ internal fun DiceSkinRewardSheet(
             if (saveFailed) DiceSkinSaveError()
             AppButton(
                 modifier = Modifier.fillMaxWidth(),
-                enabled = skin != active && !isSaving,
+                enabled = isAvailable && skin != active && !isSaving,
                 onClick = onUse,
             ) {
                 Text(stringResource(
-                    if (skin == active) Res.string.dice_skin_already_in_use else Res.string.dice_skin_use_in_games,
+                    when {
+                        !isAvailable -> Res.string.dice_skin_locked
+                        skin == active -> Res.string.dice_skin_already_in_use
+                        else -> Res.string.dice_skin_use_in_games
+                    },
                 ))
             }
         }
