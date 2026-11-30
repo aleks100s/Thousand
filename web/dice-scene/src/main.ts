@@ -12,6 +12,7 @@ import fluffyFur from '../../../composeApp/src/commonMain/composeResources/drawa
 import plushFabric from '../../../composeApp/src/commonMain/composeResources/drawable/plush_dice_fabric.jpg?inline';
 import boneSurface from '../../../composeApp/src/commonMain/composeResources/drawable/bone_dice_surface.jpg?inline';
 import flowerLeaves from '../../../composeApp/src/commonMain/composeResources/drawable/flower_dice_leaves.jpg?inline';
+import mummyBandages from '../../../composeApp/src/commonMain/composeResources/drawable/mummy_dice_bandages.jpg?inline';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { faceNormals, orientationFor } from './orientation';
@@ -44,6 +45,7 @@ const diceColors = {
   glass: { body: '#cce8ed', pip: '#000000' },
   love: { body: '#f5a6c7', pip: '#c41638' },
   flower: { body: '#2c673c', pip: '#ffffff' },
+  mummy: { body: '#cbb18a', pip: '#ffffff' },
 };
 const toyFaceColors = ['#f87171', '#ffd359', '#6ad49f', '#63c8f4', '#b38cf0', '#ff9dc4'];
 type DiceSkin = keyof typeof diceColors;
@@ -169,6 +171,7 @@ try {
     bone: loadFaceTexture('bone', boneSurface),
     love: loveTexture,
     flower: loadFaceTexture('flower', flowerLeaves),
+    mummy: loadFaceTexture('mummy', mummyBandages),
   };
 
   function loadFaceTexture(skin: DiceSkin, source: string) {
@@ -333,6 +336,44 @@ try {
   const flowerTexture = new THREE.CanvasTexture(flowerCanvas);
   flowerTexture.colorSpace = THREE.SRGBColorSpace;
 
+  const mummyCanvas = document.createElement('canvas');
+  mummyCanvas.width = mummyCanvas.height = 64;
+  const mummyContext = mummyCanvas.getContext('2d')!;
+  const mummyCenter = mummyCanvas.width / 2;
+  const mummyRadius = 27;
+  const opening = new Path2D();
+  opening.moveTo(mummyCenter - mummyRadius, mummyCenter + .02 * mummyRadius);
+  for (const [x, y] of [
+    [-.72, -.37], [-.19, -.43], [.19, -.52], [.72, -.42], [1, -.15],
+    [.8, .17], [.43, .31], [-.19, .52], [-.71, .44],
+  ]) {
+    opening.lineTo(mummyCenter + x * mummyRadius, mummyCenter + y * mummyRadius);
+  }
+  opening.closePath();
+  mummyContext.fillStyle = '#321a19';
+  mummyContext.fill(opening);
+  mummyContext.save();
+  mummyContext.clip(opening);
+  for (const [color, x, y, rx, ry] of [
+    ['#af1925', 0, 0, .45, .45],
+    ['#ff3d35', 0, 0, .32, .32],
+    ['#4b1119', 0, 0, .105, .24],
+    ['#ffbea1', -.16, -.16, .085, .085],
+  ] as const) {
+    mummyContext.fillStyle = color;
+    mummyContext.beginPath();
+    mummyContext.ellipse(mummyCenter + x * mummyRadius, mummyCenter + y * mummyRadius,
+      rx * mummyRadius, ry * mummyRadius, 0, 0, Math.PI * 2);
+    mummyContext.fill();
+  }
+  mummyContext.restore();
+  mummyContext.strokeStyle = '#dcc49f';
+  mummyContext.lineJoin = 'round';
+  mummyContext.lineWidth = mummyRadius * .13;
+  mummyContext.stroke(opening);
+  const mummyEyeTexture = new THREE.CanvasTexture(mummyCanvas);
+  mummyEyeTexture.colorSpace = THREE.SRGBColorSpace;
+
   const pipTextures: Partial<Record<DiceSkin, THREE.Texture>> = {
     rotten: holeTexture,
     monster: eyeTexture,
@@ -340,6 +381,7 @@ try {
     plush: buttonTexture,
     bone: skullTexture,
     flower: flowerTexture,
+    mummy: mummyEyeTexture,
   };
 
   const eyeRadius = .105;
@@ -384,6 +426,7 @@ try {
     bone: new THREE.PlaneGeometry(.227, .227),
     love: new THREE.ShapeGeometry(heartShape).scale(.105, .105, 1),
     flower: new THREE.PlaneGeometry(.23, .23),
+    mummy: new THREE.PlaneGeometry(.275, .275),
   };
   let pipGeometry: THREE.BufferGeometry = roundPipGeometry;
   let pips: THREE.Mesh[] = [];
@@ -422,7 +465,7 @@ try {
     }
     pipMaterial.roughness = shine || fluffy || selectedSkin === 'monster' ? .18 : iron ? .35 : .6;
     pipMaterial.metalness = iron ? .3 : 0;
-    pipMaterial.alphaTest = selectedSkin === 'bone' || selectedSkin === 'flower' ? .35 : 0;
+    pipMaterial.alphaTest = selectedSkin === 'bone' || selectedSkin === 'flower' || selectedSkin === 'mummy' ? .35 : 0;
     const nextPipGeometry = pipGeometries[selectedSkin] ?? roundPipGeometry;
     if (nextPipGeometry !== pipGeometry) {
       pipGeometry = nextPipGeometry;

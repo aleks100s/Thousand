@@ -8,7 +8,7 @@ enum class AchievementId(
     MultiplayerWin("multiplayer_win", AchievementImage.Win, diceSkinReward = DiceSkin.Starry),
     BotWin("bot_win", AchievementImage.Win, diceSkinReward = DiceSkin.Iron),
     WinWithinTenTurns("win_within_ten_turns", AchievementImage.Win, diceSkinReward = DiceSkin.Flower),
-    WinOnFirstTurn("win_on_first_turn", AchievementImage.Win),
+    WinOnFirstTurn("win_on_first_turn", AchievementImage.Win, diceSkinReward = DiceSkin.Mummy),
     TurnScore200("turn_score_200", AchievementImage.Score, diceSkinReward = DiceSkin.Classic),
     TurnScore300("turn_score_300", AchievementImage.Score, diceSkinReward = DiceSkin.Mystic),
     TurnScore400("turn_score_400", AchievementImage.Score),
