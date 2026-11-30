@@ -54,6 +54,7 @@ import thousand.composeapp.generated.resources.dice_skin_fluffy
 import thousand.composeapp.generated.resources.dice_skin_glass
 import thousand.composeapp.generated.resources.dice_skin_inverted
 import thousand.composeapp.generated.resources.dice_skin_iron
+import thousand.composeapp.generated.resources.dice_skin_leopard
 import thousand.composeapp.generated.resources.dice_skin_love
 import thousand.composeapp.generated.resources.dice_skin_luck
 import thousand.composeapp.generated.resources.dice_skin_locked
@@ -228,6 +229,7 @@ private fun DiceSkin.displayName(): String = stringResource(
         DiceSkin.Flower -> Res.string.dice_skin_flower
         DiceSkin.Mummy -> Res.string.dice_skin_mummy
         DiceSkin.Luck -> Res.string.dice_skin_luck
+        DiceSkin.Leopard -> Res.string.dice_skin_leopard
     },
 )
 

@@ -23,6 +23,7 @@ enum class DiceSkin(val storageId: String) {
     Flower("flower"),
     Mummy("mummy"),
     Luck("luck"),
+    Leopard("leopard"),
     ;
 
     companion object {

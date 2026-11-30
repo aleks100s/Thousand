@@ -13,6 +13,7 @@ import plushFabric from '../../../composeApp/src/commonMain/composeResources/dra
 import boneSurface from '../../../composeApp/src/commonMain/composeResources/drawable/bone_dice_surface.jpg?inline';
 import flowerLeaves from '../../../composeApp/src/commonMain/composeResources/drawable/flower_dice_leaves.jpg?inline';
 import mummyBandages from '../../../composeApp/src/commonMain/composeResources/drawable/mummy_dice_bandages.jpg?inline';
+import leopardFur from '../../../composeApp/src/commonMain/composeResources/drawable/leopard_dice_fur.jpg?inline';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { faceNormals, orientationFor, pipOrientationFor } from './orientation';
@@ -47,6 +48,7 @@ const diceColors = {
   flower: { body: '#2c673c', pip: '#ffffff' },
   mummy: { body: '#cbb18a', pip: '#ffffff' },
   luck: { body: '#dfab3c', pip: '#14684b' },
+  leopard: { body: '#d6a467', pip: '#392318' },
 };
 const toyFaceColors = ['#f87171', '#ffd359', '#6ad49f', '#63c8f4', '#b38cf0', '#ff9dc4'];
 type DiceSkin = keyof typeof diceColors;
@@ -175,6 +177,7 @@ try {
     flower: loadFaceTexture(flowerLeaves),
     mummy: loadFaceTexture(mummyBandages),
     luck: goldTexture,
+    leopard: loadFaceTexture(leopardFur),
   };
 
   function loadFaceTexture(source: string) {
@@ -428,6 +431,12 @@ try {
   cloverShape.bezierCurveTo(-1.22, .15, -1.22, 1.03, -.61, .89);
   cloverShape.quadraticCurveTo(-.27, .84, 0, .3);
   cloverShape.closePath();
+  const leopardSpot = new THREE.Shape([
+    [-.91, -.14], [-.75, -.53], [-.36, -.78], [.04, -.77], [.35, -.93],
+    [.72, -.77], [.94, -.42], [.85, -.03], [.68, .17], [.7, .49],
+    [.44, .75], [.03, .86], [-.43, .73], [-.78, .48], [-.99, .13],
+  ].map(([x, y]) => new THREE.Vector2(x, -y)));
+  leopardSpot.closePath();
   const pipGeometries: Partial<Record<DiceSkin, THREE.BufferGeometry>> = {
     starry: new THREE.ShapeGeometry(starShape),
     iron: new THREE.CylinderGeometry(.077, .094, .038, 6)
@@ -445,6 +454,7 @@ try {
     flower: new THREE.PlaneGeometry(.23, .23),
     mummy: new THREE.PlaneGeometry(.275, .275),
     luck: new THREE.ShapeGeometry(cloverShape).scale(.11, .11, 1),
+    leopard: new THREE.ShapeGeometry(leopardSpot).scale(.099, .099, 1),
   };
   let pipGeometry: THREE.BufferGeometry = roundPipGeometry;
   let pips: THREE.Mesh[] = [];
@@ -458,7 +468,7 @@ try {
     const fluffy = selectedSkin === 'fluffy';
     const toy = selectedSkin === 'toy';
     const glass = selectedSkin === 'glass';
-    const fabric = fluffy || selectedSkin === 'plush';
+    const fabric = fluffy || selectedSkin === 'plush' || selectedSkin === 'leopard';
     const texture = faceTextures[selectedSkin];
     const map = texture?.image ? texture : null;
     if (bodyMaterial.map !== map || bodyMaterial.vertexColors !== toy || bodyMaterial.transparent !== glass) {

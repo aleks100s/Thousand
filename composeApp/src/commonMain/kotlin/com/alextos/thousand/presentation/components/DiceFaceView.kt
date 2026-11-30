@@ -29,6 +29,7 @@ import thousand.composeapp.generated.resources.fire_dice_flames
 import thousand.composeapp.generated.resources.flower_dice_leaves
 import thousand.composeapp.generated.resources.fluffy_dice_fur
 import thousand.composeapp.generated.resources.iron_dice_surface
+import thousand.composeapp.generated.resources.leopard_dice_fur
 import thousand.composeapp.generated.resources.monster_dice_skin
 import thousand.composeapp.generated.resources.mummy_dice_bandages
 import thousand.composeapp.generated.resources.plush_dice_fabric
@@ -73,6 +74,12 @@ private val mummyEyeOpening = listOf(
     Offset(.72f, -.42f), Offset(1f, -.15f), Offset(.8f, .17f), Offset(.43f, .31f),
     Offset(-.19f, .52f), Offset(-.71f, .44f),
 )
+private val leopardSpotPoints = listOf(
+    Offset(-.91f, -.14f), Offset(-.75f, -.53f), Offset(-.36f, -.78f), Offset(.04f, -.77f),
+    Offset(.35f, -.93f), Offset(.72f, -.77f), Offset(.94f, -.42f), Offset(.85f, -.03f),
+    Offset(.68f, .17f), Offset(.7f, .49f), Offset(.44f, .75f), Offset(.03f, .86f),
+    Offset(-.43f, .73f), Offset(-.78f, .48f), Offset(-.99f, .13f),
+)
 
 private val center = Offset(.5f, .5f)
 private val topLeft = Offset(.27f, .25f)
@@ -108,6 +115,7 @@ internal fun DiceFaceView(modifier: Modifier, dieValue: DieValue, skin: DiceSkin
         DiceSkin.Bone -> imageResource(Res.drawable.bone_dice_surface)
         DiceSkin.Flower -> imageResource(Res.drawable.flower_dice_leaves)
         DiceSkin.Mummy -> imageResource(Res.drawable.mummy_dice_bandages)
+        DiceSkin.Leopard -> imageResource(Res.drawable.leopard_dice_fur)
         else -> null
     }
     val pipVertices = when (skin) {
@@ -116,6 +124,7 @@ internal fun DiceFaceView(modifier: Modifier, dieValue: DieValue, skin: DiceSkin
         DiceSkin.Shine -> diamondPoints
         DiceSkin.Bone -> skullPoints
         DiceSkin.Mummy -> mummyEyeOpening
+        DiceSkin.Leopard -> leopardSpotPoints
         else -> emptyList()
     }
     val accessibility = if (description != null) Modifier.semantics {
@@ -149,6 +158,7 @@ internal fun DiceFaceView(modifier: Modifier, dieValue: DieValue, skin: DiceSkin
                     DiceSkin.Love -> listOf(Color(0xFFFFDAE8), Color(0xFFF5A6C7))
                     DiceSkin.Flower -> listOf(Color(0xFF2C673C), Color(0xFF113C29))
                     DiceSkin.Mummy -> listOf(Color(0xFFE5D1AB), Color(0xFFB19473))
+                    DiceSkin.Leopard -> listOf(Color(0xFFE7BE82), Color(0xFFAD713E))
                     else -> listOf(Color(0xFF303134), Color(0xFF0A0A0C))
                 },
                 start = faceOrigin,
@@ -161,6 +171,7 @@ internal fun DiceFaceView(modifier: Modifier, dieValue: DieValue, skin: DiceSkin
                 DiceSkin.Flower -> .108f
                 DiceSkin.Mummy -> .116f
                 DiceSkin.Luck -> .11f
+                DiceSkin.Leopard -> .099f
                 else -> .075f
             }
             val pipCenters = pipPositions.getValue(dieValue).map { faceOrigin + it * side }
@@ -211,6 +222,7 @@ internal fun DiceFaceView(modifier: Modifier, dieValue: DieValue, skin: DiceSkin
                 DiceSkin.Flower -> Color(0xFFFFF3DD)
                 DiceSkin.Mummy -> Color(0xFF321A19)
                 DiceSkin.Luck -> Color(0xFF14684B)
+                DiceSkin.Leopard -> Color(0xFF392318)
                 else -> Color.Black
             }
             val diamondFacets = if (skin == DiceSkin.Shine) {
