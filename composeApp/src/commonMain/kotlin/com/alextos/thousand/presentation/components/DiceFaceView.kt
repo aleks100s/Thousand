@@ -26,6 +26,7 @@ import org.jetbrains.compose.resources.imageResource
 import thousand.composeapp.generated.resources.Res
 import thousand.composeapp.generated.resources.bone_dice_surface
 import thousand.composeapp.generated.resources.fire_dice_flames
+import thousand.composeapp.generated.resources.flower_dice_leaves
 import thousand.composeapp.generated.resources.fluffy_dice_fur
 import thousand.composeapp.generated.resources.iron_dice_surface
 import thousand.composeapp.generated.resources.monster_dice_skin
@@ -62,6 +63,10 @@ private val skullPoints = listOf(
     Offset(-.52f, .43f), Offset(-.67f, .38f), Offset(-.89f, .17f),
 )
 private val skullSides = listOf(-1f, 1f)
+private val flowerPetalOffsets = List(5) { index ->
+    val angle = index * 2 * PI / 5 - PI / 2
+    Offset(cos(angle).toFloat(), sin(angle).toFloat()) * .58f
+}
 
 private val center = Offset(.5f, .5f)
 private val topLeft = Offset(.27f, .25f)
@@ -95,6 +100,7 @@ internal fun DiceFaceView(modifier: Modifier, dieValue: DieValue, skin: DiceSkin
         DiceSkin.Fluffy -> imageResource(Res.drawable.fluffy_dice_fur)
         DiceSkin.Plush -> imageResource(Res.drawable.plush_dice_fabric)
         DiceSkin.Bone -> imageResource(Res.drawable.bone_dice_surface)
+        DiceSkin.Flower -> imageResource(Res.drawable.flower_dice_leaves)
         else -> null
     }
     val pipVertices = when (skin) {
@@ -133,6 +139,7 @@ internal fun DiceFaceView(modifier: Modifier, dieValue: DieValue, skin: DiceSkin
                     }
                     DiceSkin.Glass -> listOf(Color(0xD1ECFCFF), Color(0xAEA5D6E4))
                     DiceSkin.Love -> listOf(Color(0xFFFFDAE8), Color(0xFFF5A6C7))
+                    DiceSkin.Flower -> listOf(Color(0xFF2C673C), Color(0xFF113C29))
                     else -> listOf(Color(0xFF303134), Color(0xFF0A0A0C))
                 },
                 start = faceOrigin,
@@ -142,6 +149,7 @@ internal fun DiceFaceView(modifier: Modifier, dieValue: DieValue, skin: DiceSkin
                 DiceSkin.Starry, DiceSkin.Shine, DiceSkin.Monster, DiceSkin.Fluffy, DiceSkin.Plush, DiceSkin.Love -> .105f
                 DiceSkin.Iron, DiceSkin.Rotten -> .092f
                 DiceSkin.Bone -> .111f
+                DiceSkin.Flower -> .108f
                 else -> .075f
             }
             val pipCenters = pipPositions.getValue(dieValue).map { faceOrigin + it * side }
@@ -149,6 +157,10 @@ internal fun DiceFaceView(modifier: Modifier, dieValue: DieValue, skin: DiceSkin
                 pipCenters.forEach { center ->
                     if (skin == DiceSkin.Love) {
                         addHeart(center, pipRadius)
+                    } else if (skin == DiceSkin.Flower) {
+                        flowerPetalOffsets.forEach { offset ->
+                            addOval(Rect(center = center + offset * pipRadius, radius = pipRadius * .42f))
+                        }
                     } else if (pipVertices.isNotEmpty()) {
                         pipVertices.forEachIndexed { index, vertex ->
                             val point = center + vertex * pipRadius
@@ -183,6 +195,7 @@ internal fun DiceFaceView(modifier: Modifier, dieValue: DieValue, skin: DiceSkin
                 DiceSkin.Bone -> Color(0xFFF4E4C6)
                 DiceSkin.Toy -> Color(0xFF1E2C55)
                 DiceSkin.Love -> Color(0xFFC41638)
+                DiceSkin.Flower -> Color(0xFFFFF3DD)
                 else -> Color.Black
             }
             val diamondFacets = if (skin == DiceSkin.Shine) {
@@ -306,6 +319,13 @@ internal fun DiceFaceView(modifier: Modifier, dieValue: DieValue, skin: DiceSkin
                                     strokeWidth = pipRadius * .095f,
                                 )
                             }
+                        }
+                    }
+                    DiceSkin.Flower -> {
+                        drawPath(pips, pipColor)
+                        pipCenters.forEach { center ->
+                            drawCircle(Color(0xFFF5AB34), radius = pipRadius * .34f, center = center)
+                            drawCircle(Color(0xFFFFDF7D), radius = pipRadius * .2f, center = center)
                         }
                     }
                     else -> drawPath(pips, pipColor)

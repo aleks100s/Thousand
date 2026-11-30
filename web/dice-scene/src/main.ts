@@ -11,6 +11,7 @@ import monsterSkin from '../../../composeApp/src/commonMain/composeResources/dra
 import fluffyFur from '../../../composeApp/src/commonMain/composeResources/drawable/fluffy_dice_fur.jpg?inline';
 import plushFabric from '../../../composeApp/src/commonMain/composeResources/drawable/plush_dice_fabric.jpg?inline';
 import boneSurface from '../../../composeApp/src/commonMain/composeResources/drawable/bone_dice_surface.jpg?inline';
+import flowerLeaves from '../../../composeApp/src/commonMain/composeResources/drawable/flower_dice_leaves.jpg?inline';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { faceNormals, orientationFor } from './orientation';
@@ -42,6 +43,7 @@ const diceColors = {
   toy: { body: '#ffffff', pip: '#1e2c55' },
   glass: { body: '#cce8ed', pip: '#000000' },
   love: { body: '#f5a6c7', pip: '#c41638' },
+  flower: { body: '#2c673c', pip: '#ffffff' },
 };
 const toyFaceColors = ['#f87171', '#ffd359', '#6ad49f', '#63c8f4', '#b38cf0', '#ff9dc4'];
 type DiceSkin = keyof typeof diceColors;
@@ -166,6 +168,7 @@ try {
     plush: loadFaceTexture('plush', plushFabric),
     bone: loadFaceTexture('bone', boneSurface),
     love: loveTexture,
+    flower: loadFaceTexture('flower', flowerLeaves),
   };
 
   function loadFaceTexture(skin: DiceSkin, source: string) {
@@ -303,12 +306,40 @@ try {
   const skullTexture = new THREE.CanvasTexture(skullCanvas);
   skullTexture.colorSpace = THREE.SRGBColorSpace;
 
+  const flowerCanvas = document.createElement('canvas');
+  flowerCanvas.width = flowerCanvas.height = 64;
+  const flowerContext = flowerCanvas.getContext('2d')!;
+  const flowerCenter = flowerCanvas.width / 2;
+  const flowerRadius = 30;
+  const petalRadius = flowerRadius * .42;
+  flowerContext.fillStyle = '#fff3dd';
+  flowerContext.beginPath();
+  for (let index = 0; index < 5; index++) {
+    const angle = index * 2 * Math.PI / 5 - Math.PI / 2;
+    const x = flowerCenter + Math.cos(angle) * flowerRadius * .58;
+    const y = flowerCenter + Math.sin(angle) * flowerRadius * .58;
+    flowerContext.moveTo(x + petalRadius, y);
+    flowerContext.arc(x, y, petalRadius, 0, Math.PI * 2);
+  }
+  flowerContext.fill();
+  flowerContext.fillStyle = '#f5ab34';
+  flowerContext.beginPath();
+  flowerContext.arc(flowerCenter, flowerCenter, flowerRadius * .34, 0, Math.PI * 2);
+  flowerContext.fill();
+  flowerContext.fillStyle = '#ffdf7d';
+  flowerContext.beginPath();
+  flowerContext.arc(flowerCenter, flowerCenter, flowerRadius * .2, 0, Math.PI * 2);
+  flowerContext.fill();
+  const flowerTexture = new THREE.CanvasTexture(flowerCanvas);
+  flowerTexture.colorSpace = THREE.SRGBColorSpace;
+
   const pipTextures: Partial<Record<DiceSkin, THREE.Texture>> = {
     rotten: holeTexture,
     monster: eyeTexture,
     fluffy: fluffyEyeTexture,
     plush: buttonTexture,
     bone: skullTexture,
+    flower: flowerTexture,
   };
 
   const eyeRadius = .105;
@@ -352,6 +383,7 @@ try {
       .translate(0, 0, .01),
     bone: new THREE.PlaneGeometry(.227, .227),
     love: new THREE.ShapeGeometry(heartShape).scale(.105, .105, 1),
+    flower: new THREE.PlaneGeometry(.23, .23),
   };
   let pipGeometry: THREE.BufferGeometry = roundPipGeometry;
   let pips: THREE.Mesh[] = [];
@@ -390,7 +422,7 @@ try {
     }
     pipMaterial.roughness = shine || fluffy || selectedSkin === 'monster' ? .18 : iron ? .35 : .6;
     pipMaterial.metalness = iron ? .3 : 0;
-    pipMaterial.alphaTest = selectedSkin === 'bone' ? .35 : 0;
+    pipMaterial.alphaTest = selectedSkin === 'bone' || selectedSkin === 'flower' ? .35 : 0;
     const nextPipGeometry = pipGeometries[selectedSkin] ?? roundPipGeometry;
     if (nextPipGeometry !== pipGeometry) {
       pipGeometry = nextPipGeometry;
