@@ -32,6 +32,7 @@ const diceColors = {
   shine: { body: '#dfab3c', pip: '#bceaff' },
   monster: { body: '#7d4877', pip: '#ffffff' },
   classic: { body: '#fffdf4', pip: '#c51e32' },
+  mystic: { body: '#69369a', pip: '#8cea50' },
 };
 type DiceSkin = keyof typeof diceColors;
 type Configuration = { request: Request | null; bounds: Bounds; background: string; active: boolean; promptText?: string; isOpponentTurn?: boolean; header?: HeaderState | null; idleText?: string; messages?: SceneMessage[]; advice?: string | null; turnScore?: number; skin?: DiceSkin; isPreview?: boolean };

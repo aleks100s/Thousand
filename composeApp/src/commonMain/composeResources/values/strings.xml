@@ -61,6 +61,7 @@
     <string name="dice_skin_shine">Блеск</string>
     <string name="dice_skin_monster">Монстр</string>
     <string name="dice_skin_classic">Классика</string>
+    <string name="dice_skin_mystic">Мистика</string>
     <string name="dice_skin_use_in_games">Использовать в играх</string>
     <string name="dice_skin_already_in_use">Уже используется</string>
     <string name="dice_skin_locked">Скин ещё не открыт</string>

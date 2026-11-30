@@ -98,6 +98,7 @@ internal fun DiceFaceView(modifier: Modifier, dieValue: DieValue, skin: DiceSkin
                     DiceSkin.Rotten -> listOf(Color(0xFFF4EEDD), Color(0xFFB6B397))
                     DiceSkin.Shine -> listOf(Color(0xFFF5D47D), Color(0xFFAD7119))
                     DiceSkin.Monster -> listOf(Color(0xFF985D91), Color(0xFF482744))
+                    DiceSkin.Mystic -> listOf(Color(0xFF8249B4), Color(0xFF4B2174))
                     else -> listOf(Color(0xFF303134), Color(0xFF0A0A0C))
                 },
                 start = faceOrigin,
@@ -128,6 +129,7 @@ internal fun DiceFaceView(modifier: Modifier, dieValue: DieValue, skin: DiceSkin
                 DiceSkin.Iron -> Color(0xFF555C62)
                 DiceSkin.Shine -> Color(0xFF6EB8D7)
                 DiceSkin.Monster -> Color(0xFFFFC351)
+                DiceSkin.Mystic -> Color(0xFF8CEA50)
                 else -> Color.Black
             }
             val diamondFacets = if (skin == DiceSkin.Shine) {
