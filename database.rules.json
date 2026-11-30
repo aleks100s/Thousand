@@ -41,7 +41,7 @@
           "$slot": {
             ".validate": "!data.parent().exists() || (data.exists() && newData.child('user/id').val() === data.child('user/id').val())",
             "diceSkin": {
-              ".validate": "newData.isString() && (newData.val() === 'standard' || newData.val() === 'inverted' || newData.val() === 'wooden' || newData.val() === 'red' || newData.val() === 'starry' || newData.val() === 'winter' || newData.val() === 'fire' || newData.val() === 'iron' || newData.val() === 'rotten') && (newData.val() === data.val() || (!data.parent().exists() && newData.val() === 'standard') || data.parent().child('user/id').val() === auth.uid)"
+              ".validate": "newData.isString() && (newData.val() === 'standard' || newData.val() === 'inverted' || newData.val() === 'wooden' || newData.val() === 'red' || newData.val() === 'starry' || newData.val() === 'winter' || newData.val() === 'fire' || newData.val() === 'iron' || newData.val() === 'rotten' || newData.val() === 'shine') && (newData.val() === data.val() || (!data.parent().exists() && newData.val() === 'standard') || data.parent().child('user/id').val() === auth.uid)"
             }
           }
         },

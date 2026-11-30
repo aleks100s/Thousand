@@ -15,7 +15,7 @@ enum class AchievementId(
     TurnScore500("turn_score_500", AchievementImage.Score, diceSkinReward = DiceSkin.Winter),
     TurnScore1000("turn_score_1000", AchievementImage.Score, diceSkinReward = DiceSkin.Fire),
     GameScoreMinus1000("game_score_minus_1000", AchievementImage.Score, diceSkinReward = DiceSkin.Rotten),
-    GameScore2000("game_score_2000", AchievementImage.Score),
+    GameScore2000("game_score_2000", AchievementImage.Score, diceSkinReward = DiceSkin.Shine),
     WinAfterPit("win_after_pit", AchievementImage.Win),
     TwoPitFalls("two_pit_falls", AchievementImage.Score),
     RollChain5("roll_chain_5", AchievementImage.Chain, diceSkinReward = DiceSkin.Red),

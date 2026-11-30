@@ -25,6 +25,7 @@ import thousand.composeapp.generated.resources.Res
 import thousand.composeapp.generated.resources.fire_dice_flames
 import thousand.composeapp.generated.resources.iron_dice_surface
 import thousand.composeapp.generated.resources.rotten_dice_mold
+import thousand.composeapp.generated.resources.shine_dice_gold
 import thousand.composeapp.generated.resources.winter_dice_frost
 import kotlin.math.PI
 import kotlin.math.cos
@@ -41,6 +42,8 @@ private val boltHeadPoints = List(6) { index ->
     val angle = index * PI / 3 - PI / 2
     Offset(cos(angle).toFloat(), sin(angle).toFloat())
 }
+
+private val diamondPoints = listOf(Offset(0f, -1f), Offset(.9f, 0f), Offset(0f, 1f), Offset(-.9f, 0f))
 
 private val center = Offset(.5f, .5f)
 private val topLeft = Offset(.27f, .25f)
@@ -64,11 +67,13 @@ internal fun DiceFaceView(modifier: Modifier, dieValue: DieValue, skin: DiceSkin
         DiceSkin.Fire -> imageResource(Res.drawable.fire_dice_flames)
         DiceSkin.Iron -> imageResource(Res.drawable.iron_dice_surface)
         DiceSkin.Rotten -> imageResource(Res.drawable.rotten_dice_mold)
+        DiceSkin.Shine -> imageResource(Res.drawable.shine_dice_gold)
         else -> null
     }
     val pipVertices = when (skin) {
         DiceSkin.Starry -> starPoints
         DiceSkin.Iron -> boltHeadPoints
+        DiceSkin.Shine -> diamondPoints
         else -> emptyList()
     }
     val accessibility = if (description != null) Modifier.semantics {
@@ -89,13 +94,14 @@ internal fun DiceFaceView(modifier: Modifier, dieValue: DieValue, skin: DiceSkin
                     DiceSkin.Fire -> listOf(Color(0xFFFA9D32), Color(0xFFDE4622))
                     DiceSkin.Iron -> listOf(Color(0xFFB6BABD), Color(0xFF747A80))
                     DiceSkin.Rotten -> listOf(Color(0xFFF4EEDD), Color(0xFFB6B397))
+                    DiceSkin.Shine -> listOf(Color(0xFFF5D47D), Color(0xFFAD7119))
                     else -> listOf(Color(0xFF303134), Color(0xFF0A0A0C))
                 },
                 start = faceOrigin,
                 end = faceOrigin + Offset(side, side),
             )
             val pipRadius = side * when (skin) {
-                DiceSkin.Starry -> .105f
+                DiceSkin.Starry, DiceSkin.Shine -> .105f
                 DiceSkin.Iron, DiceSkin.Rotten -> .092f
                 else -> .075f
             }
@@ -117,7 +123,22 @@ internal fun DiceFaceView(modifier: Modifier, dieValue: DieValue, skin: DiceSkin
                 DiceSkin.Winter -> Color(0xFF8DE2FF)
                 DiceSkin.Starry -> Color(0xFFFFC656)
                 DiceSkin.Iron -> Color(0xFF555C62)
+                DiceSkin.Shine -> Color(0xFF6EB8D7)
                 else -> Color.Black
+            }
+            val diamondFacets = if (skin == DiceSkin.Shine) {
+                Path().apply {
+                    pipCenters.forEach { center ->
+                        val top = center + diamondPoints[0] * pipRadius
+                        val right = center + diamondPoints[1] * pipRadius
+                        moveTo(top.x, top.y)
+                        lineTo(right.x, right.y)
+                        lineTo(center.x, center.y)
+                        close()
+                    }
+                }
+            } else {
+                null
             }
             val holes = if (skin == DiceSkin.Rotten) {
                 pipCenters.map { center ->
@@ -149,6 +170,9 @@ internal fun DiceFaceView(modifier: Modifier, dieValue: DieValue, skin: DiceSkin
                 }
                 if (skin == DiceSkin.Iron) {
                     drawPath(pips, Color(0xFF30353A), style = Stroke(side * .016f))
+                }
+                if (diamondFacets != null) {
+                    drawPath(diamondFacets, Color(0xFFF3FAFF))
                 }
             }
         },

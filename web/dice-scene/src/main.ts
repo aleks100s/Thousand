@@ -6,6 +6,7 @@ import winterFrost from '../../../composeApp/src/commonMain/composeResources/dra
 import fireFlames from '../../../composeApp/src/commonMain/composeResources/drawable/fire_dice_flames.jpg?inline';
 import ironSurface from '../../../composeApp/src/commonMain/composeResources/drawable/iron_dice_surface.jpg?inline';
 import rottenMold from '../../../composeApp/src/commonMain/composeResources/drawable/rotten_dice_mold.jpg?inline';
+import shineGold from '../../../composeApp/src/commonMain/composeResources/drawable/shine_dice_gold.jpg?inline';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { faceNormals, orientationFor } from './orientation';
@@ -27,6 +28,7 @@ const diceColors = {
   fire: { body: '#e75e22', pip: '#151515' },
   iron: { body: '#9ea3a8', pip: '#535c66' },
   rotten: { body: '#f4eedd', pip: '#ffffff' },
+  shine: { body: '#dfab3c', pip: '#bceaff' },
 };
 type DiceSkin = keyof typeof diceColors;
 type Configuration = { request: Request | null; bounds: Bounds; background: string; active: boolean; promptText?: string; isOpponentTurn?: boolean; header?: HeaderState | null; idleText?: string; messages?: SceneMessage[]; advice?: string | null; turnScore?: number; skin?: DiceSkin; isPreview?: boolean };
@@ -112,6 +114,7 @@ try {
     fire: loadFaceTexture('fire', fireFlames),
     iron: loadFaceTexture('iron', ironSurface),
     rotten: loadFaceTexture('rotten', rottenMold),
+    shine: loadFaceTexture('shine', shineGold),
   };
 
   function loadFaceTexture(skin: DiceSkin, source: string) {
@@ -155,6 +158,7 @@ try {
       .rotateX(Math.PI / 2)
       .translate(0, 0, .015),
     rotten: new THREE.CircleGeometry(.092, 24),
+    shine: new THREE.OctahedronGeometry(.105).scale(.9, 1, .34).translate(0, 0, .024),
   };
   let pipGeometry: THREE.BufferGeometry = roundPipGeometry;
   let pips: THREE.Mesh[] = [];
@@ -163,6 +167,7 @@ try {
     const selectedSkin = skin ?? 'standard';
     const colors = diceColors[selectedSkin] ?? diceColors.standard;
     const iron = selectedSkin === 'iron';
+    const shine = selectedSkin === 'shine';
     const texture = faceTextures[selectedSkin];
     const map = texture?.image ? texture : null;
     if (bodyMaterial.map !== map) {
@@ -170,15 +175,16 @@ try {
       bodyMaterial.needsUpdate = true;
     }
     bodyMaterial.color.set(map ? diceColors.standard.body : colors.body);
-    bodyMaterial.roughness = texture ? .64 : .28;
+    bodyMaterial.roughness = shine ? .32 : texture ? .64 : .28;
     bodyMaterial.metalness = iron ? .24 : texture ? 0 : .02;
+    if (shine) bodyMaterial.metalness = .43;
     pipMaterial.color.set(colors.pip);
     const pipMap = selectedSkin === 'rotten' ? holeTexture : null;
     if (pipMaterial.map !== pipMap) {
       pipMaterial.map = pipMap;
       pipMaterial.needsUpdate = true;
     }
-    pipMaterial.roughness = iron ? .35 : .6;
+    pipMaterial.roughness = shine ? .18 : iron ? .35 : .6;
     pipMaterial.metalness = iron ? .3 : 0;
     const nextPipGeometry = pipGeometries[selectedSkin] ?? roundPipGeometry;
     if (nextPipGeometry !== pipGeometry) {

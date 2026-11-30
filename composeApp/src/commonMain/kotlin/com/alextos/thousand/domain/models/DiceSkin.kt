@@ -10,6 +10,7 @@ enum class DiceSkin(val storageId: String) {
     Fire("fire"),
     Iron("iron"),
     Rotten("rotten"),
+    Shine("shine"),
     ;
 
     companion object {
