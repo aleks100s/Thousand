@@ -15,7 +15,7 @@ import flowerLeaves from '../../../composeApp/src/commonMain/composeResources/dr
 import mummyBandages from '../../../composeApp/src/commonMain/composeResources/drawable/mummy_dice_bandages.jpg?inline';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { faceNormals, orientationFor } from './orientation';
+import { faceNormals, orientationFor, pipOrientationFor } from './orientation';
 import { createFeltMaterial, drawWoodenFrame } from './table';
 import { createGameHeader, type HeaderState } from './header';
 import { createNotifications, type SceneMessage } from './notifications';
@@ -598,8 +598,9 @@ try {
     dice.forEach(die => scene.remove(die));
     halos = [];
     pips = [];
-    dice = (request?.values ?? []).map((_, index) => {
+    dice = (request?.values ?? []).map((value, index) => {
       const die = new THREE.Group();
+      const settledRotation = orientationFor(value);
       const body = new THREE.Mesh(geometry, bodyMaterial);
       body.castShadow = true;
       body.receiveShadow = true;
@@ -618,10 +619,11 @@ try {
       halos.push(halo);
       faceNormals.forEach((normal, index) => {
         const rotation = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), normal);
+        const pipRotation = pipOrientationFor(normal, settledRotation);
         patterns[index].forEach(([x, y]) => {
           const pip = new THREE.Mesh(pipGeometry, pipMaterial);
           pip.position.copy(new THREE.Vector3(x, y, .501).applyQuaternion(rotation));
-          pip.quaternion.copy(rotation);
+          pip.quaternion.copy(pipRotation);
           die.add(pip);
           pips.push(pip);
         });
