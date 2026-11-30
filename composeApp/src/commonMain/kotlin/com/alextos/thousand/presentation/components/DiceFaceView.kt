@@ -26,6 +26,7 @@ import thousand.composeapp.generated.resources.fire_dice_flames
 import thousand.composeapp.generated.resources.fluffy_dice_fur
 import thousand.composeapp.generated.resources.iron_dice_surface
 import thousand.composeapp.generated.resources.monster_dice_skin
+import thousand.composeapp.generated.resources.plush_dice_fabric
 import thousand.composeapp.generated.resources.rotten_dice_mold
 import thousand.composeapp.generated.resources.shine_dice_gold
 import thousand.composeapp.generated.resources.winter_dice_frost
@@ -46,6 +47,10 @@ private val boltHeadPoints = List(6) { index ->
 }
 
 private val diamondPoints = listOf(Offset(0f, -1f), Offset(.9f, 0f), Offset(0f, 1f), Offset(-.9f, 0f))
+private val buttonHoleOffsets = listOf(
+    Offset(-.28f, -.28f), Offset(.28f, -.28f),
+    Offset(-.28f, .28f), Offset(.28f, .28f),
+)
 
 private val center = Offset(.5f, .5f)
 private val topLeft = Offset(.27f, .25f)
@@ -72,6 +77,7 @@ internal fun DiceFaceView(modifier: Modifier, dieValue: DieValue, skin: DiceSkin
         DiceSkin.Shine -> imageResource(Res.drawable.shine_dice_gold)
         DiceSkin.Monster -> imageResource(Res.drawable.monster_dice_skin)
         DiceSkin.Fluffy -> imageResource(Res.drawable.fluffy_dice_fur)
+        DiceSkin.Plush -> imageResource(Res.drawable.plush_dice_fabric)
         else -> null
     }
     val pipVertices = when (skin) {
@@ -102,13 +108,14 @@ internal fun DiceFaceView(modifier: Modifier, dieValue: DieValue, skin: DiceSkin
                     DiceSkin.Monster -> listOf(Color(0xFF985D91), Color(0xFF482744))
                     DiceSkin.Mystic -> listOf(Color(0xFF8249B4), Color(0xFF4B2174))
                     DiceSkin.Fluffy -> listOf(Color(0xFFFFE0BF), Color(0xFFBF8967))
+                    DiceSkin.Plush -> listOf(Color(0xFFBEE7DE), Color(0xFF6FAEAC))
                     else -> listOf(Color(0xFF303134), Color(0xFF0A0A0C))
                 },
                 start = faceOrigin,
                 end = faceOrigin + Offset(side, side),
             )
             val pipRadius = side * when (skin) {
-                DiceSkin.Starry, DiceSkin.Shine, DiceSkin.Monster, DiceSkin.Fluffy -> .105f
+                DiceSkin.Starry, DiceSkin.Shine, DiceSkin.Monster, DiceSkin.Fluffy, DiceSkin.Plush -> .105f
                 DiceSkin.Iron, DiceSkin.Rotten -> .092f
                 else -> .075f
             }
@@ -205,6 +212,18 @@ internal fun DiceFaceView(modifier: Modifier, dieValue: DieValue, skin: DiceSkin
                             radius = pipRadius * .10f,
                             center = center + Offset(.26f, .23f) * pipRadius,
                         )
+                    }
+                    DiceSkin.Plush -> pipCenters.forEach { center ->
+                        drawCircle(Color(0xFF663443), radius = pipRadius, center = center)
+                        drawCircle(Color(0xFFE8A0AB), radius = pipRadius * .88f, center = center)
+                        drawCircle(Color(0xFFBB6D83), radius = pipRadius * .73f, center = center)
+                        buttonHoleOffsets.forEach { offset ->
+                            drawCircle(
+                                color = Color(0xFF381F31),
+                                radius = pipRadius * .16f,
+                                center = center + offset * pipRadius,
+                            )
+                        }
                     }
                     else -> drawPath(pips, pipColor)
                 }

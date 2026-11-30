@@ -22,7 +22,7 @@ enum class AchievementId(
     RollChain10("roll_chain_10", AchievementImage.Chain, diceSkinReward = DiceSkin.Wooden),
     FinishWithoutZero("finish_without_zero", AchievementImage.Zero),
     FiveTwos("five_twos", AchievementImage.Twos, diceSkinReward = DiceSkin.Fluffy),
-    FiveThrees("five_threes", AchievementImage.Threes),
+    FiveThrees("five_threes", AchievementImage.Threes, diceSkinReward = DiceSkin.Plush),
     FiveFours("five_fours", AchievementImage.Fours),
     FiveFives("five_fives", AchievementImage.Fives),
     FiveSixes("five_sixes", AchievementImage.Sixes),

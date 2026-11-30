@@ -9,6 +9,7 @@ import rottenMold from '../../../composeApp/src/commonMain/composeResources/draw
 import shineGold from '../../../composeApp/src/commonMain/composeResources/drawable/shine_dice_gold.jpg?inline';
 import monsterSkin from '../../../composeApp/src/commonMain/composeResources/drawable/monster_dice_skin.jpg?inline';
 import fluffyFur from '../../../composeApp/src/commonMain/composeResources/drawable/fluffy_dice_fur.jpg?inline';
+import plushFabric from '../../../composeApp/src/commonMain/composeResources/drawable/plush_dice_fabric.jpg?inline';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { faceNormals, orientationFor } from './orientation';
@@ -35,6 +36,7 @@ const diceColors = {
   classic: { body: '#fffdf4', pip: '#c51e32' },
   mystic: { body: '#69369a', pip: '#8cea50' },
   fluffy: { body: '#e4b58f', pip: '#ffffff' },
+  plush: { body: '#a3d8d1', pip: '#ffffff' },
 };
 type DiceSkin = keyof typeof diceColors;
 type Configuration = { request: Request | null; bounds: Bounds; background: string; active: boolean; promptText?: string; isOpponentTurn?: boolean; header?: HeaderState | null; idleText?: string; messages?: SceneMessage[]; advice?: string | null; turnScore?: number; skin?: DiceSkin; isPreview?: boolean };
@@ -123,6 +125,7 @@ try {
     shine: loadFaceTexture('shine', shineGold),
     monster: loadFaceTexture('monster', monsterSkin),
     fluffy: loadFaceTexture('fluffy', fluffyFur),
+    plush: loadFaceTexture('plush', plushFabric),
   };
 
   function loadFaceTexture(skin: DiceSkin, source: string) {
@@ -197,10 +200,31 @@ try {
   const fluffyEyeTexture = new THREE.CanvasTexture(fluffyEyeCanvas);
   fluffyEyeTexture.colorSpace = THREE.SRGBColorSpace;
 
+  const buttonCanvas = document.createElement('canvas');
+  buttonCanvas.width = buttonCanvas.height = 64;
+  const buttonContext = buttonCanvas.getContext('2d')!;
+  const buttonGradient = buttonContext.createRadialGradient(28, 24, 4, 32, 32, 32);
+  buttonGradient.addColorStop(0, '#e8a0ab');
+  buttonGradient.addColorStop(.72, '#bb6d83');
+  buttonGradient.addColorStop(.82, '#eea0a7');
+  buttonGradient.addColorStop(1, '#663443');
+  buttonContext.fillStyle = buttonGradient;
+  buttonContext.fillRect(0, 0, 64, 64);
+  buttonContext.fillStyle = '#381f31';
+  buttonContext.beginPath();
+  for (const [x, y] of [[23, 23], [41, 23], [23, 41], [41, 41]]) {
+    buttonContext.moveTo(x + 5, y);
+    buttonContext.arc(x, y, 5, 0, Math.PI * 2);
+  }
+  buttonContext.fill();
+  const buttonTexture = new THREE.CanvasTexture(buttonCanvas);
+  buttonTexture.colorSpace = THREE.SRGBColorSpace;
+
   const pipTextures: Partial<Record<DiceSkin, THREE.Texture>> = {
     rotten: holeTexture,
     monster: eyeTexture,
     fluffy: fluffyEyeTexture,
+    plush: buttonTexture,
   };
 
   const eyeRadius = .105;
@@ -232,6 +256,9 @@ try {
     shine: new THREE.OctahedronGeometry(.105).scale(.9, 1, .34).translate(0, 0, .024),
     monster: eyeGeometry,
     fluffy: eyeGeometry,
+    plush: new THREE.CylinderGeometry(.096, .105, .026, 24)
+      .rotateX(Math.PI / 2)
+      .translate(0, 0, .01),
   };
   let pipGeometry: THREE.BufferGeometry = roundPipGeometry;
   let pips: THREE.Mesh[] = [];
@@ -242,16 +269,17 @@ try {
     const iron = selectedSkin === 'iron';
     const shine = selectedSkin === 'shine';
     const fluffy = selectedSkin === 'fluffy';
+    const fabric = fluffy || selectedSkin === 'plush';
     const texture = faceTextures[selectedSkin];
     const map = texture?.image ? texture : null;
     if (bodyMaterial.map !== map) {
       bodyMaterial.map = map;
-      bodyMaterial.bumpMap = fluffy ? map : null;
+      bodyMaterial.bumpMap = fabric ? map : null;
       bodyMaterial.bumpScale = .025;
       bodyMaterial.needsUpdate = true;
     }
     bodyMaterial.color.set(map ? diceColors.standard.body : colors.body);
-    bodyMaterial.roughness = fluffy ? .86 : shine ? .32 : texture ? .64 : .28;
+    bodyMaterial.roughness = fabric ? .86 : shine ? .32 : texture ? .64 : .28;
     bodyMaterial.metalness = iron ? .24 : texture ? 0 : .02;
     if (shine) bodyMaterial.metalness = .43;
     pipMaterial.color.set(colors.pip);
