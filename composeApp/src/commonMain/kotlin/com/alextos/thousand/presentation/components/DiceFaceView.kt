@@ -22,6 +22,7 @@ import com.alextos.thousand.domain.models.DiceSkin
 import com.alextos.thousand.domain.models.DieValue
 import org.jetbrains.compose.resources.imageResource
 import thousand.composeapp.generated.resources.Res
+import thousand.composeapp.generated.resources.bone_dice_surface
 import thousand.composeapp.generated.resources.fire_dice_flames
 import thousand.composeapp.generated.resources.fluffy_dice_fur
 import thousand.composeapp.generated.resources.iron_dice_surface
@@ -51,6 +52,14 @@ private val buttonHoleOffsets = listOf(
     Offset(-.28f, -.28f), Offset(.28f, -.28f),
     Offset(-.28f, .28f), Offset(.28f, .28f),
 )
+private val skullPoints = listOf(
+    Offset(-.92f, -.32f), Offset(-.76f, -.69f), Offset(-.43f, -.93f), Offset(0f, -1f),
+    Offset(.43f, -.93f), Offset(.76f, -.69f), Offset(.92f, -.32f),
+    Offset(.89f, .17f), Offset(.67f, .38f), Offset(.52f, .43f),
+    Offset(.52f, .83f), Offset(.36f, .96f), Offset(-.36f, .96f), Offset(-.52f, .83f),
+    Offset(-.52f, .43f), Offset(-.67f, .38f), Offset(-.89f, .17f),
+)
+private val skullSides = listOf(-1f, 1f)
 
 private val center = Offset(.5f, .5f)
 private val topLeft = Offset(.27f, .25f)
@@ -78,12 +87,14 @@ internal fun DiceFaceView(modifier: Modifier, dieValue: DieValue, skin: DiceSkin
         DiceSkin.Monster -> imageResource(Res.drawable.monster_dice_skin)
         DiceSkin.Fluffy -> imageResource(Res.drawable.fluffy_dice_fur)
         DiceSkin.Plush -> imageResource(Res.drawable.plush_dice_fabric)
+        DiceSkin.Bone -> imageResource(Res.drawable.bone_dice_surface)
         else -> null
     }
     val pipVertices = when (skin) {
         DiceSkin.Starry -> starPoints
         DiceSkin.Iron -> boltHeadPoints
         DiceSkin.Shine -> diamondPoints
+        DiceSkin.Bone -> skullPoints
         else -> emptyList()
     }
     val accessibility = if (description != null) Modifier.semantics {
@@ -109,6 +120,7 @@ internal fun DiceFaceView(modifier: Modifier, dieValue: DieValue, skin: DiceSkin
                     DiceSkin.Mystic -> listOf(Color(0xFF8249B4), Color(0xFF4B2174))
                     DiceSkin.Fluffy -> listOf(Color(0xFFFFE0BF), Color(0xFFBF8967))
                     DiceSkin.Plush -> listOf(Color(0xFFBEE7DE), Color(0xFF6FAEAC))
+                    DiceSkin.Bone -> listOf(Color(0xFFECDCC0), Color(0xFFBCA17E))
                     else -> listOf(Color(0xFF303134), Color(0xFF0A0A0C))
                 },
                 start = faceOrigin,
@@ -117,6 +129,7 @@ internal fun DiceFaceView(modifier: Modifier, dieValue: DieValue, skin: DiceSkin
             val pipRadius = side * when (skin) {
                 DiceSkin.Starry, DiceSkin.Shine, DiceSkin.Monster, DiceSkin.Fluffy, DiceSkin.Plush -> .105f
                 DiceSkin.Iron, DiceSkin.Rotten -> .092f
+                DiceSkin.Bone -> .111f
                 else -> .075f
             }
             val pipCenters = pipPositions.getValue(dieValue).map { faceOrigin + it * side }
@@ -140,6 +153,7 @@ internal fun DiceFaceView(modifier: Modifier, dieValue: DieValue, skin: DiceSkin
                 DiceSkin.Shine -> Color(0xFF6EB8D7)
                 DiceSkin.Monster -> Color(0xFFFFC351)
                 DiceSkin.Mystic -> Color(0xFF8CEA50)
+                DiceSkin.Bone -> Color(0xFFF4E4C6)
                 else -> Color.Black
             }
             val diamondFacets = if (skin == DiceSkin.Shine) {
@@ -223,6 +237,31 @@ internal fun DiceFaceView(modifier: Modifier, dieValue: DieValue, skin: DiceSkin
                                 radius = pipRadius * .16f,
                                 center = center + offset * pipRadius,
                             )
+                        }
+                    }
+                    DiceSkin.Bone -> {
+                        val shadow = Color(0xFF493527)
+                        drawPath(pips, pipColor)
+                        drawPath(pips, shadow, style = Stroke(pipRadius * .12f))
+                        pipCenters.forEach { center ->
+                            drawOval(
+                                color = shadow,
+                                topLeft = center + Offset(-.11f, .11f) * pipRadius,
+                                size = Size(pipRadius * .22f, pipRadius * .26f),
+                            )
+                            skullSides.forEach { direction ->
+                                drawCircle(
+                                    color = shadow,
+                                    radius = pipRadius * .22f,
+                                    center = center + Offset(direction * .34f, -.19f) * pipRadius,
+                                )
+                                drawLine(
+                                    color = shadow,
+                                    start = center + Offset(direction * .16f, .65f) * pipRadius,
+                                    end = center + Offset(direction * .16f, .91f) * pipRadius,
+                                    strokeWidth = pipRadius * .095f,
+                                )
+                            }
                         }
                     }
                     else -> drawPath(pips, pipColor)

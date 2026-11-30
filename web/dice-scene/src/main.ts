@@ -10,6 +10,7 @@ import shineGold from '../../../composeApp/src/commonMain/composeResources/drawa
 import monsterSkin from '../../../composeApp/src/commonMain/composeResources/drawable/monster_dice_skin.jpg?inline';
 import fluffyFur from '../../../composeApp/src/commonMain/composeResources/drawable/fluffy_dice_fur.jpg?inline';
 import plushFabric from '../../../composeApp/src/commonMain/composeResources/drawable/plush_dice_fabric.jpg?inline';
+import boneSurface from '../../../composeApp/src/commonMain/composeResources/drawable/bone_dice_surface.jpg?inline';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { faceNormals, orientationFor } from './orientation';
@@ -37,6 +38,7 @@ const diceColors = {
   mystic: { body: '#69369a', pip: '#8cea50' },
   fluffy: { body: '#e4b58f', pip: '#ffffff' },
   plush: { body: '#a3d8d1', pip: '#ffffff' },
+  bone: { body: '#d9c3a0', pip: '#ffffff' },
 };
 type DiceSkin = keyof typeof diceColors;
 type Configuration = { request: Request | null; bounds: Bounds; background: string; active: boolean; promptText?: string; isOpponentTurn?: boolean; header?: HeaderState | null; idleText?: string; messages?: SceneMessage[]; advice?: string | null; turnScore?: number; skin?: DiceSkin; isPreview?: boolean };
@@ -126,6 +128,7 @@ try {
     monster: loadFaceTexture('monster', monsterSkin),
     fluffy: loadFaceTexture('fluffy', fluffyFur),
     plush: loadFaceTexture('plush', plushFabric),
+    bone: loadFaceTexture('bone', boneSurface),
   };
 
   function loadFaceTexture(skin: DiceSkin, source: string) {
@@ -220,11 +223,55 @@ try {
   const buttonTexture = new THREE.CanvasTexture(buttonCanvas);
   buttonTexture.colorSpace = THREE.SRGBColorSpace;
 
+  const skullCanvas = document.createElement('canvas');
+  skullCanvas.width = skullCanvas.height = 64;
+  const skullContext = skullCanvas.getContext('2d')!;
+  const skullGradient = skullContext.createLinearGradient(16, 4, 45, 59);
+  skullGradient.addColorStop(0, '#fff1d9');
+  skullGradient.addColorStop(1, '#c7a983');
+  skullContext.fillStyle = skullGradient;
+  skullContext.strokeStyle = '#493527';
+  skullContext.lineWidth = 3;
+  skullContext.lineJoin = 'round';
+  skullContext.beginPath();
+  skullContext.moveTo(17, 43);
+  skullContext.bezierCurveTo(7, 39, 4, 31, 5, 22);
+  skullContext.bezierCurveTo(6, 9, 17, 3, 32, 3);
+  skullContext.bezierCurveTo(47, 3, 58, 9, 59, 22);
+  skullContext.bezierCurveTo(60, 31, 57, 39, 47, 43);
+  skullContext.lineTo(47, 55);
+  skullContext.quadraticCurveTo(46, 60, 40, 60);
+  skullContext.lineTo(24, 60);
+  skullContext.quadraticCurveTo(18, 60, 17, 55);
+  skullContext.closePath();
+  skullContext.fill();
+  skullContext.stroke();
+  skullContext.fillStyle = '#493527';
+  skullContext.beginPath();
+  skullContext.arc(22, 27, 6.5, 0, Math.PI * 2);
+  skullContext.moveTo(48.5, 27);
+  skullContext.arc(42, 27, 6.5, 0, Math.PI * 2);
+  skullContext.moveTo(32, 34);
+  skullContext.lineTo(27, 42);
+  skullContext.lineTo(37, 42);
+  skullContext.closePath();
+  skullContext.fill();
+  skullContext.lineWidth = 2.5;
+  skullContext.beginPath();
+  skullContext.moveTo(27, 51);
+  skullContext.lineTo(27, 59);
+  skullContext.moveTo(37, 51);
+  skullContext.lineTo(37, 59);
+  skullContext.stroke();
+  const skullTexture = new THREE.CanvasTexture(skullCanvas);
+  skullTexture.colorSpace = THREE.SRGBColorSpace;
+
   const pipTextures: Partial<Record<DiceSkin, THREE.Texture>> = {
     rotten: holeTexture,
     monster: eyeTexture,
     fluffy: fluffyEyeTexture,
     plush: buttonTexture,
+    bone: skullTexture,
   };
 
   const eyeRadius = .105;
@@ -259,6 +306,7 @@ try {
     plush: new THREE.CylinderGeometry(.096, .105, .026, 24)
       .rotateX(Math.PI / 2)
       .translate(0, 0, .01),
+    bone: new THREE.PlaneGeometry(.227, .227),
   };
   let pipGeometry: THREE.BufferGeometry = roundPipGeometry;
   let pips: THREE.Mesh[] = [];
@@ -290,6 +338,7 @@ try {
     }
     pipMaterial.roughness = shine || fluffy || selectedSkin === 'monster' ? .18 : iron ? .35 : .6;
     pipMaterial.metalness = iron ? .3 : 0;
+    pipMaterial.alphaTest = selectedSkin === 'bone' ? .35 : 0;
     const nextPipGeometry = pipGeometries[selectedSkin] ?? roundPipGeometry;
     if (nextPipGeometry !== pipGeometry) {
       pipGeometry = nextPipGeometry;
