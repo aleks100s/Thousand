@@ -41,6 +41,7 @@ const diceColors = {
   bone: { body: '#d9c3a0', pip: '#ffffff' },
   toy: { body: '#ffffff', pip: '#1e2c55' },
   glass: { body: '#cce8ed', pip: '#000000' },
+  love: { body: '#f5a6c7', pip: '#c41638' },
 };
 const toyFaceColors = ['#f87171', '#ffd359', '#6ad49f', '#63c8f4', '#b38cf0', '#ff9dc4'];
 type DiceSkin = keyof typeof diceColors;
@@ -131,6 +132,28 @@ try {
   }));
   const pipMaterial = new THREE.MeshStandardMaterial({ color: '#202625', roughness: .6 });
   const textureLoader = new THREE.TextureLoader();
+  const loveCanvas = document.createElement('canvas');
+  const loveSize = 128;
+  loveCanvas.width = loveCanvas.height = loveSize;
+  const loveContext = loveCanvas.getContext('2d')!;
+  const loveGradient = loveContext.createLinearGradient(0, 0, loveSize, loveSize);
+  loveGradient.addColorStop(0, '#ffdae8');
+  loveGradient.addColorStop(1, diceColors.love.body);
+  loveContext.fillStyle = loveGradient;
+  loveContext.fillRect(0, 0, loveSize, loveSize);
+  loveContext.strokeStyle = 'rgba(255, 238, 245, .5)';
+  loveContext.lineWidth = loveSize * .016;
+  loveContext.beginPath();
+  for (let index = 0; index <= 8; index++) {
+    const x = loveSize * index / 4;
+    loveContext.moveTo(x - loveSize, 0);
+    loveContext.lineTo(x, loveSize);
+    loveContext.moveTo(x, 0);
+    loveContext.lineTo(x - loveSize, loveSize);
+  }
+  loveContext.stroke();
+  const loveTexture = new THREE.CanvasTexture(loveCanvas);
+  loveTexture.colorSpace = THREE.SRGBColorSpace;
   const faceTextures: Partial<Record<DiceSkin, THREE.Texture>> = {
     wooden: loadFaceTexture('wooden', woodGrain),
     winter: loadFaceTexture('winter', winterFrost),
@@ -142,6 +165,7 @@ try {
     fluffy: loadFaceTexture('fluffy', fluffyFur),
     plush: loadFaceTexture('plush', plushFabric),
     bone: loadFaceTexture('bone', boneSurface),
+    love: loveTexture,
   };
 
   function loadFaceTexture(skin: DiceSkin, source: string) {
@@ -307,6 +331,13 @@ try {
     else starShape.lineTo(x, y);
   }
   starShape.closePath();
+  const heartShape = new THREE.Shape();
+  heartShape.moveTo(0, .48);
+  heartShape.bezierCurveTo(-.55, 1.23, -1.23, .8, -1, .19);
+  heartShape.bezierCurveTo(-.83, -.25, -.29, -.69, 0, -.94);
+  heartShape.bezierCurveTo(.29, -.69, .83, -.25, 1, .19);
+  heartShape.bezierCurveTo(1.23, .8, .55, 1.23, 0, .48);
+  heartShape.closePath();
   const pipGeometries: Partial<Record<DiceSkin, THREE.BufferGeometry>> = {
     starry: new THREE.ShapeGeometry(starShape),
     iron: new THREE.CylinderGeometry(.077, .094, .038, 6)
@@ -320,6 +351,7 @@ try {
       .rotateX(Math.PI / 2)
       .translate(0, 0, .01),
     bone: new THREE.PlaneGeometry(.227, .227),
+    love: new THREE.ShapeGeometry(heartShape).scale(.105, .105, 1),
   };
   let pipGeometry: THREE.BufferGeometry = roundPipGeometry;
   let pips: THREE.Mesh[] = [];

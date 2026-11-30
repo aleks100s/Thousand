@@ -132,13 +132,14 @@ internal fun DiceFaceView(modifier: Modifier, dieValue: DieValue, skin: DiceSkin
                         listOf(lerp(color, Color.White, .22f), color)
                     }
                     DiceSkin.Glass -> listOf(Color(0xD1ECFCFF), Color(0xAEA5D6E4))
+                    DiceSkin.Love -> listOf(Color(0xFFFFDAE8), Color(0xFFF5A6C7))
                     else -> listOf(Color(0xFF303134), Color(0xFF0A0A0C))
                 },
                 start = faceOrigin,
                 end = faceOrigin + Offset(side, side),
             )
             val pipRadius = side * when (skin) {
-                DiceSkin.Starry, DiceSkin.Shine, DiceSkin.Monster, DiceSkin.Fluffy, DiceSkin.Plush -> .105f
+                DiceSkin.Starry, DiceSkin.Shine, DiceSkin.Monster, DiceSkin.Fluffy, DiceSkin.Plush, DiceSkin.Love -> .105f
                 DiceSkin.Iron, DiceSkin.Rotten -> .092f
                 DiceSkin.Bone -> .111f
                 else -> .075f
@@ -146,7 +147,9 @@ internal fun DiceFaceView(modifier: Modifier, dieValue: DieValue, skin: DiceSkin
             val pipCenters = pipPositions.getValue(dieValue).map { faceOrigin + it * side }
             val pips = Path().apply {
                 pipCenters.forEach { center ->
-                    if (pipVertices.isNotEmpty()) {
+                    if (skin == DiceSkin.Love) {
+                        addHeart(center, pipRadius)
+                    } else if (pipVertices.isNotEmpty()) {
                         pipVertices.forEachIndexed { index, vertex ->
                             val point = center + vertex * pipRadius
                             if (index == 0) moveTo(point.x, point.y) else lineTo(point.x, point.y)
@@ -157,6 +160,19 @@ internal fun DiceFaceView(modifier: Modifier, dieValue: DieValue, skin: DiceSkin
                     }
                 }
             }
+            val lovePattern = if (skin == DiceSkin.Love) {
+                Path().apply {
+                    for (index in 0..8) {
+                        val x = faceOrigin.x + side * index / 4
+                        moveTo(x - side, faceOrigin.y)
+                        lineTo(x, faceOrigin.y + side)
+                        moveTo(x, faceOrigin.y)
+                        lineTo(x - side, faceOrigin.y + side)
+                    }
+                }
+            } else {
+                null
+            }
             val pipColor = when (skin) {
                 DiceSkin.Winter -> Color(0xFF8DE2FF)
                 DiceSkin.Starry -> Color(0xFFFFC656)
@@ -166,6 +182,7 @@ internal fun DiceFaceView(modifier: Modifier, dieValue: DieValue, skin: DiceSkin
                 DiceSkin.Mystic -> Color(0xFF8CEA50)
                 DiceSkin.Bone -> Color(0xFFF4E4C6)
                 DiceSkin.Toy -> Color(0xFF1E2C55)
+                DiceSkin.Love -> Color(0xFFC41638)
                 else -> Color.Black
             }
             val diamondFacets = if (skin == DiceSkin.Shine) {
@@ -203,6 +220,11 @@ internal fun DiceFaceView(modifier: Modifier, dieValue: DieValue, skin: DiceSkin
                 if (texture != null) {
                     clipPath(faceOutline) {
                         drawImage(texture, dstOffset = textureOffset, dstSize = textureSize)
+                    }
+                }
+                if (lovePattern != null) {
+                    clipPath(faceOutline) {
+                        drawPath(lovePattern, Color(0x80FFEEF5), style = Stroke(side * .016f))
                     }
                 }
                 if (skin == DiceSkin.Glass) {
@@ -297,4 +319,30 @@ internal fun DiceFaceView(modifier: Modifier, dieValue: DieValue, skin: DiceSkin
             }
         },
     )
+}
+
+private fun Path.addHeart(center: Offset, radius: Float) {
+    val (x, y) = center
+    moveTo(x, y - .48f * radius)
+    cubicTo(
+        x - .55f * radius, y - 1.23f * radius,
+        x - 1.23f * radius, y - .8f * radius,
+        x - radius, y - .19f * radius,
+    )
+    cubicTo(
+        x - .83f * radius, y + .25f * radius,
+        x - .29f * radius, y + .69f * radius,
+        x, y + .94f * radius,
+    )
+    cubicTo(
+        x + .29f * radius, y + .69f * radius,
+        x + .83f * radius, y + .25f * radius,
+        x + radius, y - .19f * radius,
+    )
+    cubicTo(
+        x + 1.23f * radius, y - .8f * radius,
+        x + .55f * radius, y - 1.23f * radius,
+        x, y - .48f * radius,
+    )
+    close()
 }
