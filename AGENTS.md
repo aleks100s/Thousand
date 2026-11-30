@@ -5,7 +5,8 @@
 This repository is a Kotlin Multiplatform app targeting Android and iOS.
 
 - `composeApp/src/commonMain`: shared Compose UI, domain logic, data models, repositories, and resources.
-- `composeApp/src/androidMain`: Android entry points and platform-specific services.
+- `androidApp/src/main`: Android application entry points, manifest, and app resources.
+- `composeApp/src/androidMain`: Android implementations used by the shared module.
 - `composeApp/src/iosMain`: iOS-specific Kotlin implementations and framework integration.
 - `composeApp/src/commonTest`: shared unit tests, organized to mirror the production package structure.
 - `iosApp/iosApp`: the native SwiftUI app entry point, helpers, assets, and Xcode project files.
@@ -17,8 +18,8 @@ Prefer shared code for behavior that is platform-independent. Keep Android- and 
 
 Run these from the repository root:
 
-- `./gradlew :composeApp:assembleDebug` — build the Android debug APK.
-- `./gradlew :composeApp:testDebugUnitTest` — run Android JVM unit tests.
+- `./gradlew :androidApp:assembleDebug` — build the Android debug APK.
+- `./gradlew :composeApp:testAndroidHostTest` — run Android JVM unit tests.
 - `./gradlew :composeApp:allTests` — run available multiplatform tests.
 - `open iosApp/iosApp.xcodeproj` — open the iOS app in Xcode for simulator/device development.
 

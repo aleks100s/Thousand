@@ -24,4 +24,5 @@ node_modules/
 /composeApp/release/baselineProfiles/0/composeApp-release.dm
 /composeApp/release/baselineProfiles/1/composeApp-release.dm
 /composeApp/release/output-metadata.json
+/androidApp/release/
 generated_images
