@@ -46,6 +46,7 @@ const diceColors = {
   love: { body: '#f5a6c7', pip: '#c41638' },
   flower: { body: '#2c673c', pip: '#ffffff' },
   mummy: { body: '#cbb18a', pip: '#ffffff' },
+  luck: { body: '#dfab3c', pip: '#14684b' },
 };
 const toyFaceColors = ['#f87171', '#ffd359', '#6ad49f', '#63c8f4', '#b38cf0', '#ff9dc4'];
 type DiceSkin = keyof typeof diceColors;
@@ -158,26 +159,28 @@ try {
   loveContext.stroke();
   const loveTexture = new THREE.CanvasTexture(loveCanvas);
   loveTexture.colorSpace = THREE.SRGBColorSpace;
+  const goldTexture = loadFaceTexture(shineGold);
   const faceTextures: Partial<Record<DiceSkin, THREE.Texture>> = {
-    wooden: loadFaceTexture('wooden', woodGrain),
-    winter: loadFaceTexture('winter', winterFrost),
-    fire: loadFaceTexture('fire', fireFlames),
-    iron: loadFaceTexture('iron', ironSurface),
-    rotten: loadFaceTexture('rotten', rottenMold),
-    shine: loadFaceTexture('shine', shineGold),
-    monster: loadFaceTexture('monster', monsterSkin),
-    fluffy: loadFaceTexture('fluffy', fluffyFur),
-    plush: loadFaceTexture('plush', plushFabric),
-    bone: loadFaceTexture('bone', boneSurface),
+    wooden: loadFaceTexture(woodGrain),
+    winter: loadFaceTexture(winterFrost),
+    fire: loadFaceTexture(fireFlames),
+    iron: loadFaceTexture(ironSurface),
+    rotten: loadFaceTexture(rottenMold),
+    shine: goldTexture,
+    monster: loadFaceTexture(monsterSkin),
+    fluffy: loadFaceTexture(fluffyFur),
+    plush: loadFaceTexture(plushFabric),
+    bone: loadFaceTexture(boneSurface),
     love: loveTexture,
-    flower: loadFaceTexture('flower', flowerLeaves),
-    mummy: loadFaceTexture('mummy', mummyBandages),
+    flower: loadFaceTexture(flowerLeaves),
+    mummy: loadFaceTexture(mummyBandages),
+    luck: goldTexture,
   };
 
-  function loadFaceTexture(skin: DiceSkin, source: string) {
-    const texture = textureLoader.load(source, () => {
-      if (!failed && config.skin === skin) {
-        applySkin(skin);
+  function loadFaceTexture(source: string) {
+    const texture = textureLoader.load(source, loaded => {
+      if (!failed && config.skin && faceTextures[config.skin] === loaded) {
+        applySkin(config.skin);
         render();
       }
     });
@@ -411,6 +414,20 @@ try {
   heartShape.bezierCurveTo(.29, -.69, .83, -.25, 1, .19);
   heartShape.bezierCurveTo(1.23, .8, .55, 1.23, 0, .48);
   heartShape.closePath();
+  const cloverShape = new THREE.Shape();
+  cloverShape.moveTo(0, .3);
+  cloverShape.bezierCurveTo(.42, 1.2, 1.3, .82, .93, .31);
+  cloverShape.quadraticCurveTo(.72, .02, .28, .02);
+  cloverShape.bezierCurveTo(1.19, .08, 1.17, -.88, .6, -.75);
+  cloverShape.quadraticCurveTo(.3, -.69, .04, -.26);
+  cloverShape.quadraticCurveTo(-.04, -.77, -.5, -.99);
+  cloverShape.lineTo(-.62, -.82);
+  cloverShape.quadraticCurveTo(-.28, -.65, -.19, -.25);
+  cloverShape.bezierCurveTo(-.6, -1.02, -1.32, -.67, -.91, -.16);
+  cloverShape.quadraticCurveTo(-.72, .09, -.31, .03);
+  cloverShape.bezierCurveTo(-1.22, .15, -1.22, 1.03, -.61, .89);
+  cloverShape.quadraticCurveTo(-.27, .84, 0, .3);
+  cloverShape.closePath();
   const pipGeometries: Partial<Record<DiceSkin, THREE.BufferGeometry>> = {
     starry: new THREE.ShapeGeometry(starShape),
     iron: new THREE.CylinderGeometry(.077, .094, .038, 6)
@@ -427,6 +444,7 @@ try {
     love: new THREE.ShapeGeometry(heartShape).scale(.105, .105, 1),
     flower: new THREE.PlaneGeometry(.23, .23),
     mummy: new THREE.PlaneGeometry(.275, .275),
+    luck: new THREE.ShapeGeometry(cloverShape).scale(.11, .11, 1),
   };
   let pipGeometry: THREE.BufferGeometry = roundPipGeometry;
   let pips: THREE.Mesh[] = [];
@@ -436,6 +454,7 @@ try {
     const colors = diceColors[selectedSkin] ?? diceColors.standard;
     const iron = selectedSkin === 'iron';
     const shine = selectedSkin === 'shine';
+    const gold = shine || selectedSkin === 'luck';
     const fluffy = selectedSkin === 'fluffy';
     const toy = selectedSkin === 'toy';
     const glass = selectedSkin === 'glass';
@@ -453,10 +472,9 @@ try {
     }
     bodyMaterial.color.set(map ? diceColors.standard.body : colors.body);
     bodyMaterial.opacity = glass ? .76 : 1;
-    bodyMaterial.roughness = fabric ? .86 : shine ? .32 : texture ? .64 : .28;
+    bodyMaterial.roughness = fabric ? .86 : gold ? .32 : texture ? .64 : .28;
     if (glass) bodyMaterial.roughness = .1;
-    bodyMaterial.metalness = iron ? .24 : texture ? 0 : .02;
-    if (shine) bodyMaterial.metalness = .43;
+    bodyMaterial.metalness = gold ? .43 : iron ? .24 : texture ? 0 : .02;
     pipMaterial.color.set(colors.pip);
     const pipMap = pipTextures[selectedSkin] ?? null;
     if (pipMaterial.map !== pipMap) {

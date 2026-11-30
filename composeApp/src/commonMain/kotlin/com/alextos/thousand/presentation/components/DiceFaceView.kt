@@ -101,7 +101,7 @@ internal fun DiceFaceView(modifier: Modifier, dieValue: DieValue, skin: DiceSkin
         DiceSkin.Fire -> imageResource(Res.drawable.fire_dice_flames)
         DiceSkin.Iron -> imageResource(Res.drawable.iron_dice_surface)
         DiceSkin.Rotten -> imageResource(Res.drawable.rotten_dice_mold)
-        DiceSkin.Shine -> imageResource(Res.drawable.shine_dice_gold)
+        DiceSkin.Shine, DiceSkin.Luck -> imageResource(Res.drawable.shine_dice_gold)
         DiceSkin.Monster -> imageResource(Res.drawable.monster_dice_skin)
         DiceSkin.Fluffy -> imageResource(Res.drawable.fluffy_dice_fur)
         DiceSkin.Plush -> imageResource(Res.drawable.plush_dice_fabric)
@@ -136,7 +136,7 @@ internal fun DiceFaceView(modifier: Modifier, dieValue: DieValue, skin: DiceSkin
                     DiceSkin.Fire -> listOf(Color(0xFFFA9D32), Color(0xFFDE4622))
                     DiceSkin.Iron -> listOf(Color(0xFFB6BABD), Color(0xFF747A80))
                     DiceSkin.Rotten -> listOf(Color(0xFFF4EEDD), Color(0xFFB6B397))
-                    DiceSkin.Shine -> listOf(Color(0xFFF5D47D), Color(0xFFAD7119))
+                    DiceSkin.Shine, DiceSkin.Luck -> listOf(Color(0xFFF5D47D), Color(0xFFAD7119))
                     DiceSkin.Monster -> listOf(Color(0xFF985D91), Color(0xFF482744))
                     DiceSkin.Mystic -> listOf(Color(0xFF8249B4), Color(0xFF4B2174))
                     DiceSkin.Fluffy -> listOf(Color(0xFFFFE0BF), Color(0xFFBF8967))
@@ -160,6 +160,7 @@ internal fun DiceFaceView(modifier: Modifier, dieValue: DieValue, skin: DiceSkin
                 DiceSkin.Bone -> .111f
                 DiceSkin.Flower -> .108f
                 DiceSkin.Mummy -> .116f
+                DiceSkin.Luck -> .11f
                 else -> .075f
             }
             val pipCenters = pipPositions.getValue(dieValue).map { faceOrigin + it * side }
@@ -167,6 +168,8 @@ internal fun DiceFaceView(modifier: Modifier, dieValue: DieValue, skin: DiceSkin
                 pipCenters.forEach { center ->
                     if (skin == DiceSkin.Love) {
                         addHeart(center, pipRadius)
+                    } else if (skin == DiceSkin.Luck) {
+                        addClover(center, pipRadius)
                     } else if (skin == DiceSkin.Flower) {
                         flowerPetalOffsets.forEach { offset ->
                             addOval(Rect(center = center + offset * pipRadius, radius = pipRadius * .42f))
@@ -207,6 +210,7 @@ internal fun DiceFaceView(modifier: Modifier, dieValue: DieValue, skin: DiceSkin
                 DiceSkin.Love -> Color(0xFFC41638)
                 DiceSkin.Flower -> Color(0xFFFFF3DD)
                 DiceSkin.Mummy -> Color(0xFF321A19)
+                DiceSkin.Luck -> Color(0xFF14684B)
                 else -> Color.Black
             }
             val diamondFacets = if (skin == DiceSkin.Shine) {
@@ -395,5 +399,38 @@ private fun Path.addHeart(center: Offset, radius: Float) {
         x + .55f * radius, y - 1.23f * radius,
         x, y - .48f * radius,
     )
+    close()
+}
+
+private fun Path.addClover(center: Offset, radius: Float) {
+    val (x, y) = center
+    moveTo(x, y - .3f * radius)
+    cubicTo(
+        x + .42f * radius, y - 1.2f * radius,
+        x + 1.3f * radius, y - .82f * radius,
+        x + .93f * radius, y - .31f * radius,
+    )
+    quadraticTo(x + .72f * radius, y - .02f * radius, x + .28f * radius, y - .02f * radius)
+    cubicTo(
+        x + 1.19f * radius, y - .08f * radius,
+        x + 1.17f * radius, y + .88f * radius,
+        x + .6f * radius, y + .75f * radius,
+    )
+    quadraticTo(x + .3f * radius, y + .69f * radius, x + .04f * radius, y + .26f * radius)
+    quadraticTo(x - .04f * radius, y + .77f * radius, x - .5f * radius, y + .99f * radius)
+    lineTo(x - .62f * radius, y + .82f * radius)
+    quadraticTo(x - .28f * radius, y + .65f * radius, x - .19f * radius, y + .25f * radius)
+    cubicTo(
+        x - .6f * radius, y + 1.02f * radius,
+        x - 1.32f * radius, y + .67f * radius,
+        x - .91f * radius, y + .16f * radius,
+    )
+    quadraticTo(x - .72f * radius, y - .09f * radius, x - .31f * radius, y - .03f * radius)
+    cubicTo(
+        x - 1.22f * radius, y - .15f * radius,
+        x - 1.22f * radius, y - 1.03f * radius,
+        x - .61f * radius, y - .89f * radius,
+    )
+    quadraticTo(x - .27f * radius, y - .84f * radius, x, y - .3f * radius)
     close()
 }
