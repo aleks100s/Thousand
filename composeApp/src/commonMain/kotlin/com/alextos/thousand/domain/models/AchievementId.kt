@@ -18,7 +18,7 @@ enum class AchievementId(
     GameScore2000("game_score_2000", AchievementImage.Score),
     WinAfterPit("win_after_pit", AchievementImage.Win),
     TwoPitFalls("two_pit_falls", AchievementImage.Score),
-    RollChain5("roll_chain_5", AchievementImage.Chain),
+    RollChain5("roll_chain_5", AchievementImage.Chain, diceSkinReward = DiceSkin.Red),
     RollChain10("roll_chain_10", AchievementImage.Chain, diceSkinReward = DiceSkin.Wooden),
     FinishWithoutZero("finish_without_zero", AchievementImage.Zero),
     FiveTwos("five_twos", AchievementImage.Twos),

@@ -37,6 +37,10 @@ private val invertedDiceColors = ColorFilter.colorMatrix(
     ),
 )
 
+private val redDiceColors = ColorFilter.colorMatrix(
+    ColorMatrix().apply { setToScale(.86f, .19f, .22f, 1f) },
+)
+
 @Composable
 fun SingleDieView(
     modifier: Modifier = Modifier.size(32.dp),
@@ -55,7 +59,11 @@ fun SingleDieView(
                     drawImage(grain, dstSize = faceSize, blendMode = BlendMode.Modulate)
                 }
             },
-        colorFilter = if (skin == DiceSkin.Inverted) invertedDiceColors else null,
+        colorFilter = when (skin) {
+            DiceSkin.Inverted -> invertedDiceColors
+            DiceSkin.Red -> redDiceColors
+            DiceSkin.Standard, DiceSkin.Wooden -> null
+        },
         painter = painterResource(
             when(dieValue) {
                 DieValue.ONE -> Res.drawable.die_1

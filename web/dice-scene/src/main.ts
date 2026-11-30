@@ -13,7 +13,13 @@ import { createRollDurations, ROLL_DURATION_MS } from './roll-timing';
 
 type Request = { presentationId: string; values: number[]; animate: boolean; scoringIndices?: number[]; scoreText?: string };
 type Bounds = { left: number; top: number; right: number; bottom: number };
-type DiceSkin = 'standard' | 'inverted' | 'wooden';
+const diceColors = {
+  standard: { body: '#fffdf4', pip: '#202625' },
+  inverted: { body: '#101212', pip: '#fffdf4' },
+  wooden: { body: '#c8945e', pip: '#302015' },
+  red: { body: '#c51e32', pip: '#151515' },
+};
+type DiceSkin = keyof typeof diceColors;
 type Configuration = { request: Request | null; bounds: Bounds; background: string; active: boolean; promptText?: string; isOpponentTurn?: boolean; header?: HeaderState | null; idleText?: string; messages?: SceneMessage[]; advice?: string | null; turnScore?: number; skin?: DiceSkin; isPreview?: boolean };
 type NativeWindow = Window & {
   DiceNative?: { postMessage(message: string): void };
@@ -101,16 +107,16 @@ try {
 
   function applySkin(skin?: DiceSkin) {
     const wooden = skin === 'wooden';
-    const inverted = skin === 'inverted';
+    const colors = diceColors[skin ?? 'standard'] ?? diceColors.standard;
     const map = wooden && woodTexture.image ? woodTexture : null;
     if (bodyMaterial.map !== map) {
       bodyMaterial.map = map;
       bodyMaterial.needsUpdate = true;
     }
-    bodyMaterial.color.set(inverted ? '#101212' : wooden && !map ? '#c8945e' : '#fffdf4');
+    bodyMaterial.color.set(map ? diceColors.standard.body : colors.body);
     bodyMaterial.roughness = wooden ? .64 : .28;
     bodyMaterial.metalness = wooden ? 0 : .02;
-    pipMaterial.color.set(inverted ? '#fffdf4' : wooden ? '#302015' : '#202625');
+    pipMaterial.color.set(colors.pip);
   }
 
   const pipGeometry = new THREE.CircleGeometry(.075, 20);

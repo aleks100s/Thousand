@@ -47,6 +47,7 @@ import org.jetbrains.compose.resources.stringResource
 import thousand.composeapp.generated.resources.Res
 import thousand.composeapp.generated.resources.dice_skin_already_in_use
 import thousand.composeapp.generated.resources.dice_skin_inverted
+import thousand.composeapp.generated.resources.dice_skin_red
 import thousand.composeapp.generated.resources.dice_skin_save_error
 import thousand.composeapp.generated.resources.dice_skin_standard
 import thousand.composeapp.generated.resources.dice_skin_use_in_games
@@ -184,6 +185,7 @@ private fun DiceSkin.displayName(): String = stringResource(
         DiceSkin.Standard -> Res.string.dice_skin_standard
         DiceSkin.Inverted -> Res.string.dice_skin_inverted
         DiceSkin.Wooden -> Res.string.dice_skin_wooden
+        DiceSkin.Red -> Res.string.dice_skin_red
     },
 )
 
