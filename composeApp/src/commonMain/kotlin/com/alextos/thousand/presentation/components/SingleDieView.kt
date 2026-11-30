@@ -2,6 +2,7 @@ package com.alextos.thousand.presentation.components
 
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
@@ -41,6 +42,18 @@ private val redDiceColors = ColorFilter.colorMatrix(
     ColorMatrix().apply { setToScale(.86f, .19f, .22f, 1f) },
 )
 
+// The red overlay fades to transparent on the light areas of the original die.
+private val classicPipColors = ColorFilter.colorMatrix(
+    ColorMatrix(
+        floatArrayOf(
+            0f, 0f, 0f, 0f, 197f,
+            0f, 0f, 0f, 0f, 30f,
+            0f, 0f, 0f, 0f, 50f,
+            -2.5f, 0f, 0f, 1f, 0f,
+        ),
+    ),
+)
+
 @Composable
 fun SingleDieView(
     modifier: Modifier = Modifier.size(32.dp),
@@ -56,6 +69,29 @@ fun SingleDieView(
         }
         else -> Unit
     }
+    val painter = painterResource(
+        when (dieValue) {
+            DieValue.ONE -> Res.drawable.die_1
+            DieValue.TWO -> Res.drawable.die_2
+            DieValue.THREE -> Res.drawable.die_3
+            DieValue.FOUR -> Res.drawable.die_4
+            DieValue.FIVE -> Res.drawable.die_5
+            DieValue.SIX -> Res.drawable.die_6
+        },
+    )
+    if (skin == DiceSkin.Classic) {
+        Box(modifier) {
+            Image(painter = painter, contentDescription = contentDescription)
+            Image(
+                painter = painter,
+                contentDescription = null,
+                modifier = Modifier.matchParentSize(),
+                colorFilter = classicPipColors,
+            )
+        }
+        return
+    }
+
     val grain = if (skin == DiceSkin.Wooden) imageResource(Res.drawable.wood_dice_grain) else null
     Image(
         modifier = if (grain == null) modifier else modifier
@@ -72,16 +108,7 @@ fun SingleDieView(
             DiceSkin.Red -> redDiceColors
             else -> null
         },
-        painter = painterResource(
-            when(dieValue) {
-                DieValue.ONE -> Res.drawable.die_1
-                DieValue.TWO -> Res.drawable.die_2
-                DieValue.THREE -> Res.drawable.die_3
-                DieValue.FOUR -> Res.drawable.die_4
-                DieValue.FIVE -> Res.drawable.die_5
-                DieValue.SIX -> Res.drawable.die_6
-            }
-        ),
+        painter = painter,
         contentDescription = contentDescription,
     )
 }

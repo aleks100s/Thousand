@@ -46,6 +46,7 @@ import com.alextos.thousand.presentation.components.dice.DiceSceneSurface
 import org.jetbrains.compose.resources.stringResource
 import thousand.composeapp.generated.resources.Res
 import thousand.composeapp.generated.resources.dice_skin_already_in_use
+import thousand.composeapp.generated.resources.dice_skin_classic
 import thousand.composeapp.generated.resources.dice_skin_fire
 import thousand.composeapp.generated.resources.dice_skin_inverted
 import thousand.composeapp.generated.resources.dice_skin_iron
@@ -206,6 +207,7 @@ private fun DiceSkin.displayName(): String = stringResource(
         DiceSkin.Rotten -> Res.string.dice_skin_rotten
         DiceSkin.Shine -> Res.string.dice_skin_shine
         DiceSkin.Monster -> Res.string.dice_skin_monster
+        DiceSkin.Classic -> Res.string.dice_skin_classic
     },
 )
 

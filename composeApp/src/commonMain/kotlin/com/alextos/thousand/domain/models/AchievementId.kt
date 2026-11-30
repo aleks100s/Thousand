@@ -9,7 +9,7 @@ enum class AchievementId(
     BotWin("bot_win", AchievementImage.Win, diceSkinReward = DiceSkin.Iron),
     WinWithinTenTurns("win_within_ten_turns", AchievementImage.Win),
     WinOnFirstTurn("win_on_first_turn", AchievementImage.Win),
-    TurnScore200("turn_score_200", AchievementImage.Score),
+    TurnScore200("turn_score_200", AchievementImage.Score, diceSkinReward = DiceSkin.Classic),
     TurnScore300("turn_score_300", AchievementImage.Score),
     TurnScore400("turn_score_400", AchievementImage.Score),
     TurnScore500("turn_score_500", AchievementImage.Score, diceSkinReward = DiceSkin.Winter),
