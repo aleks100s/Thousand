@@ -48,7 +48,7 @@ fun SingleDieView(
     skin: DiceSkin = DiceSkin.Standard,
     contentDescription: String? = dieValue.value.toString(),
 ) {
-    if (skin == DiceSkin.Starry || skin == DiceSkin.Winter) {
+    if (skin == DiceSkin.Starry || skin == DiceSkin.Winter || skin == DiceSkin.Fire) {
         DiceFaceView(modifier, dieValue, skin, contentDescription)
         return
     }

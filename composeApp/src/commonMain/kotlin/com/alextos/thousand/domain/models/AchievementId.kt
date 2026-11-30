@@ -13,7 +13,7 @@ enum class AchievementId(
     TurnScore300("turn_score_300", AchievementImage.Score),
     TurnScore400("turn_score_400", AchievementImage.Score),
     TurnScore500("turn_score_500", AchievementImage.Score, diceSkinReward = DiceSkin.Winter),
-    TurnScore1000("turn_score_1000", AchievementImage.Score),
+    TurnScore1000("turn_score_1000", AchievementImage.Score, diceSkinReward = DiceSkin.Fire),
     GameScoreMinus1000("game_score_minus_1000", AchievementImage.Score),
     GameScore2000("game_score_2000", AchievementImage.Score),
     WinAfterPit("win_after_pit", AchievementImage.Win),

@@ -21,6 +21,7 @@ import com.alextos.thousand.domain.models.DiceSkin
 import com.alextos.thousand.domain.models.DieValue
 import org.jetbrains.compose.resources.imageResource
 import thousand.composeapp.generated.resources.Res
+import thousand.composeapp.generated.resources.fire_dice_flames
 import thousand.composeapp.generated.resources.winter_dice_frost
 import kotlin.math.PI
 import kotlin.math.cos
@@ -50,8 +51,12 @@ private val pipPositions = mapOf(
 
 @Composable
 internal fun DiceFaceView(modifier: Modifier, dieValue: DieValue, skin: DiceSkin, description: String?) {
-    val winter = skin == DiceSkin.Winter
-    val frost = if (winter) imageResource(Res.drawable.winter_dice_frost) else null
+    val texture = when (skin) {
+        DiceSkin.Winter -> imageResource(Res.drawable.winter_dice_frost)
+        DiceSkin.Fire -> imageResource(Res.drawable.fire_dice_flames)
+        else -> null
+    }
+    val starry = skin == DiceSkin.Starry
     val accessibility = if (description != null) Modifier.semantics {
         contentDescription = description
     } else {
@@ -65,34 +70,41 @@ internal fun DiceFaceView(modifier: Modifier, dieValue: DieValue, skin: DiceSkin
             val corner = CornerRadius(side * .18f)
             val faceOutline = Path().apply { addRoundRect(RoundRect(Rect(faceOrigin, faceSize), corner)) }
             val faceBrush = Brush.linearGradient(
-                colors = if (winter) listOf(Color(0xFF3969AE), Color(0xFF163C78))
-                else listOf(Color(0xFF303134), Color(0xFF0A0A0C)),
+                colors = when (skin) {
+                    DiceSkin.Winter -> listOf(Color(0xFF3969AE), Color(0xFF163C78))
+                    DiceSkin.Fire -> listOf(Color(0xFFFA9D32), Color(0xFFDE4622))
+                    else -> listOf(Color(0xFF303134), Color(0xFF0A0A0C))
+                },
                 start = faceOrigin,
                 end = faceOrigin + Offset(side, side),
             )
-            val pipRadius = side * if (winter) .075f else .105f
+            val pipRadius = side * if (starry) .105f else .075f
             val pips = Path().apply {
                 pipPositions.getValue(dieValue).forEach { position ->
                     val center = faceOrigin + position * side
-                    if (winter) {
-                        addOval(Rect(center = center, radius = pipRadius))
-                    } else {
+                    if (starry) {
                         starPoints.forEachIndexed { index, vertex ->
                             val point = center + vertex * pipRadius
                             if (index == 0) moveTo(point.x, point.y) else lineTo(point.x, point.y)
                         }
                         close()
+                    } else {
+                        addOval(Rect(center = center, radius = pipRadius))
                     }
                 }
             }
-            val pipColor = if (winter) Color(0xFF8DE2FF) else Color(0xFFFFC656)
+            val pipColor = when (skin) {
+                DiceSkin.Winter -> Color(0xFF8DE2FF)
+                DiceSkin.Starry -> Color(0xFFFFC656)
+                else -> Color.Black
+            }
             val textureOffset = IntOffset(faceOrigin.x.roundToInt(), faceOrigin.y.roundToInt())
             val textureSize = IntSize(side.roundToInt(), side.roundToInt())
             onDrawBehind {
                 drawPath(faceOutline, faceBrush)
-                if (frost != null) {
+                if (texture != null) {
                     clipPath(faceOutline) {
-                        drawImage(frost, dstOffset = textureOffset, dstSize = textureSize)
+                        drawImage(texture, dstOffset = textureOffset, dstSize = textureSize)
                     }
                 }
                 drawPath(pips, pipColor)

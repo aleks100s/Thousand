@@ -7,6 +7,7 @@ enum class DiceSkin(val storageId: String) {
     Red("red"),
     Starry("starry"),
     Winter("winter"),
+    Fire("fire"),
     ;
 
     companion object {

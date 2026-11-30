@@ -3,6 +3,7 @@ import { designColors } from './design-tokens';
 import appBackground from '../../../composeApp/src/commonMain/composeResources/drawable/app_background.jpg?inline';
 import woodGrain from '../../../composeApp/src/commonMain/composeResources/drawable/wood_dice_grain.jpg?inline';
 import winterFrost from '../../../composeApp/src/commonMain/composeResources/drawable/winter_dice_frost.jpg?inline';
+import fireFlames from '../../../composeApp/src/commonMain/composeResources/drawable/fire_dice_flames.jpg?inline';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { faceNormals, orientationFor } from './orientation';
@@ -21,6 +22,7 @@ const diceColors = {
   red: { body: '#c51e32', pip: '#151515' },
   starry: { body: '#101212', pip: '#ffc656' },
   winter: { body: '#224d94', pip: '#8de2ff' },
+  fire: { body: '#e75e22', pip: '#151515' },
 };
 type DiceSkin = keyof typeof diceColors;
 type Configuration = { request: Request | null; bounds: Bounds; background: string; active: boolean; promptText?: string; isOpponentTurn?: boolean; header?: HeaderState | null; idleText?: string; messages?: SceneMessage[]; advice?: string | null; turnScore?: number; skin?: DiceSkin; isPreview?: boolean };
@@ -103,6 +105,7 @@ try {
   const faceTextures: Partial<Record<DiceSkin, THREE.Texture>> = {
     wooden: loadFaceTexture('wooden', woodGrain),
     winter: loadFaceTexture('winter', winterFrost),
+    fire: loadFaceTexture('fire', fireFlames),
   };
 
   function loadFaceTexture(skin: DiceSkin, source: string) {
