@@ -5,7 +5,7 @@ enum class AchievementId(
     val image: AchievementImage,
     val diceSkinReward: DiceSkin = DiceSkin.Inverted,
 ) {
-    MultiplayerWin("multiplayer_win", AchievementImage.Win),
+    MultiplayerWin("multiplayer_win", AchievementImage.Win, diceSkinReward = DiceSkin.Starry),
     BotWin("bot_win", AchievementImage.Win),
     WinWithinTenTurns("win_within_ten_turns", AchievementImage.Win),
     WinOnFirstTurn("win_on_first_turn", AchievementImage.Win),

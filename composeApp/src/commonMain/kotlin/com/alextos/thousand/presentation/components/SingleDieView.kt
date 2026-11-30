@@ -48,6 +48,10 @@ fun SingleDieView(
     skin: DiceSkin = DiceSkin.Standard,
     contentDescription: String? = dieValue.value.toString(),
 ) {
+    if (skin == DiceSkin.Starry) {
+        StarryDieFace(modifier, dieValue, contentDescription)
+        return
+    }
     val grain = if (skin == DiceSkin.Wooden) imageResource(Res.drawable.wood_dice_grain) else null
     Image(
         modifier = if (grain == null) modifier else modifier
@@ -62,7 +66,7 @@ fun SingleDieView(
         colorFilter = when (skin) {
             DiceSkin.Inverted -> invertedDiceColors
             DiceSkin.Red -> redDiceColors
-            DiceSkin.Standard, DiceSkin.Wooden -> null
+            else -> null
         },
         painter = painterResource(
             when(dieValue) {

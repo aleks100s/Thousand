@@ -18,6 +18,7 @@ const diceColors = {
   inverted: { body: '#101212', pip: '#fffdf4' },
   wooden: { body: '#c8945e', pip: '#302015' },
   red: { body: '#c51e32', pip: '#151515' },
+  starry: { body: '#101212', pip: '#ffc656' },
 };
 type DiceSkin = keyof typeof diceColors;
 type Configuration = { request: Request | null; bounds: Bounds; background: string; active: boolean; promptText?: string; isOpponentTurn?: boolean; header?: HeaderState | null; idleText?: string; messages?: SceneMessage[]; advice?: string | null; turnScore?: number; skin?: DiceSkin; isPreview?: boolean };
@@ -105,6 +106,20 @@ try {
   woodTexture.colorSpace = THREE.SRGBColorSpace;
   woodTexture.anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 4);
 
+  const roundPipGeometry = new THREE.CircleGeometry(.075, 20);
+  const starShape = new THREE.Shape();
+  for (let index = 0; index < 10; index++) {
+    const angle = Math.PI / 2 + index * Math.PI / 5;
+    const radius = index % 2 === 0 ? .105 : .046;
+    const x = Math.cos(angle) * radius, y = Math.sin(angle) * radius;
+    if (index === 0) starShape.moveTo(x, y);
+    else starShape.lineTo(x, y);
+  }
+  starShape.closePath();
+  const starPipGeometry = new THREE.ShapeGeometry(starShape);
+  let pipGeometry: THREE.BufferGeometry = roundPipGeometry;
+  let pips: THREE.Mesh[] = [];
+
   function applySkin(skin?: DiceSkin) {
     const wooden = skin === 'wooden';
     const colors = diceColors[skin ?? 'standard'] ?? diceColors.standard;
@@ -117,9 +132,13 @@ try {
     bodyMaterial.roughness = wooden ? .64 : .28;
     bodyMaterial.metalness = wooden ? 0 : .02;
     pipMaterial.color.set(colors.pip);
+    const nextPipGeometry = skin === 'starry' ? starPipGeometry : roundPipGeometry;
+    if (nextPipGeometry !== pipGeometry) {
+      pipGeometry = nextPipGeometry;
+      pips.forEach(pip => { pip.geometry = pipGeometry; });
+    }
   }
 
-  const pipGeometry = new THREE.CircleGeometry(.075, 20);
   const patterns: [number, number][][] = [
     [[0, 0]], [[-.23, .23], [.23, -.23]],
     [[-.23, .23], [0, 0], [.23, -.23]],
@@ -244,6 +263,7 @@ try {
   function rebuild(request: Request | null) {
     dice.forEach(die => scene.remove(die));
     halos = [];
+    pips = [];
     dice = (request?.values ?? []).map((_, index) => {
       const die = new THREE.Group();
       const body = new THREE.Mesh(geometry, bodyMaterial);
@@ -269,6 +289,7 @@ try {
           pip.position.copy(new THREE.Vector3(x, y, .501).applyQuaternion(rotation));
           pip.quaternion.copy(rotation);
           die.add(pip);
+          pips.push(pip);
         });
       });
       scene.add(die);
