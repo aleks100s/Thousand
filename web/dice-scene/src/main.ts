@@ -1,6 +1,7 @@
 import './design-tokens.css';
 import { designColors } from './design-tokens';
 import appBackground from '../../../composeApp/src/commonMain/composeResources/drawable/app_background.jpg?inline';
+import woodGrain from '../../../composeApp/src/commonMain/composeResources/drawable/wood_dice_grain.jpg?inline';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { faceNormals, orientationFor } from './orientation';
@@ -12,7 +13,8 @@ import { createRollDurations, ROLL_DURATION_MS } from './roll-timing';
 
 type Request = { presentationId: string; values: number[]; animate: boolean; scoringIndices?: number[]; scoreText?: string };
 type Bounds = { left: number; top: number; right: number; bottom: number };
-type Configuration = { request: Request | null; bounds: Bounds; background: string; active: boolean; promptText?: string; isOpponentTurn?: boolean; header?: HeaderState | null; idleText?: string; messages?: SceneMessage[]; advice?: string | null; turnScore?: number; skin?: 'standard' | 'inverted'; isPreview?: boolean };
+type DiceSkin = 'standard' | 'inverted' | 'wooden';
+type Configuration = { request: Request | null; bounds: Bounds; background: string; active: boolean; promptText?: string; isOpponentTurn?: boolean; header?: HeaderState | null; idleText?: string; messages?: SceneMessage[]; advice?: string | null; turnScore?: number; skin?: DiceSkin; isPreview?: boolean };
 type NativeWindow = Window & {
   DiceNative?: { postMessage(message: string): void };
   webkit?: { messageHandlers?: { diceScene?: { postMessage(message: string): void } } };
@@ -88,6 +90,29 @@ try {
     color: designColors.Scoring, transparent: true, opacity, side: THREE.BackSide, depthWrite: false, toneMapped: false,
   }));
   const pipMaterial = new THREE.MeshStandardMaterial({ color: '#202625', roughness: .6 });
+  const woodTexture = new THREE.TextureLoader().load(woodGrain, () => {
+    if (!failed && config.skin === 'wooden') {
+      applySkin(config.skin);
+      render();
+    }
+  });
+  woodTexture.colorSpace = THREE.SRGBColorSpace;
+  woodTexture.anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 4);
+
+  function applySkin(skin?: DiceSkin) {
+    const wooden = skin === 'wooden';
+    const inverted = skin === 'inverted';
+    const map = wooden && woodTexture.image ? woodTexture : null;
+    if (bodyMaterial.map !== map) {
+      bodyMaterial.map = map;
+      bodyMaterial.needsUpdate = true;
+    }
+    bodyMaterial.color.set(inverted ? '#101212' : wooden && !map ? '#c8945e' : '#fffdf4');
+    bodyMaterial.roughness = wooden ? .64 : .28;
+    bodyMaterial.metalness = wooden ? 0 : .02;
+    pipMaterial.color.set(inverted ? '#fffdf4' : wooden ? '#302015' : '#202625');
+  }
+
   const pipGeometry = new THREE.CircleGeometry(.075, 20);
   const patterns: [number, number][][] = [
     [[0, 0]], [[-.23, .23], [.23, -.23]],
@@ -331,9 +356,7 @@ try {
         top: Math.max(0, (next.bounds.top * fullHeight - headerHeight) / tableHeight),
         bottom: Math.min(1, (next.bounds.bottom * fullHeight - headerHeight) / tableHeight),
       } };
-      const inverted = next.skin === 'inverted';
-      bodyMaterial.color.set(inverted ? '#101212' : '#fffdf4');
-      pipMaterial.color.set(inverted ? '#fffdf4' : '#202625');
+      applySkin(next.skin);
       if (camera.aspect !== canvas.clientWidth / Math.max(canvas.clientHeight, 1)) {
         renderer.setSize(Math.max(canvas.clientWidth, 1), Math.max(canvas.clientHeight, 1), false);
         camera.aspect = canvas.clientWidth / Math.max(canvas.clientHeight, 1);

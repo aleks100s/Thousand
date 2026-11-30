@@ -4,11 +4,17 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.Image
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.alextos.thousand.domain.models.DiceSkin
 import com.alextos.thousand.domain.models.DieValue
+import org.jetbrains.compose.resources.imageResource
 import org.jetbrains.compose.resources.painterResource
 import thousand.composeapp.generated.resources.Res
 import thousand.composeapp.generated.resources.die_5
@@ -17,6 +23,8 @@ import thousand.composeapp.generated.resources.die_1
 import thousand.composeapp.generated.resources.die_6
 import thousand.composeapp.generated.resources.die_3
 import thousand.composeapp.generated.resources.die_2
+import thousand.composeapp.generated.resources.wood_dice_grain
+import kotlin.math.roundToInt
 
 private val invertedDiceColors = ColorFilter.colorMatrix(
     ColorMatrix(
@@ -36,8 +44,17 @@ fun SingleDieView(
     skin: DiceSkin = DiceSkin.Standard,
     contentDescription: String? = dieValue.value.toString(),
 ) {
+    val grain = if (skin == DiceSkin.Wooden) imageResource(Res.drawable.wood_dice_grain) else null
     Image(
-        modifier = modifier,
+        modifier = if (grain == null) modifier else modifier
+            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+            .drawWithCache {
+                val faceSize = IntSize(size.width.roundToInt(), size.height.roundToInt())
+                onDrawWithContent {
+                    drawContent()
+                    drawImage(grain, dstSize = faceSize, blendMode = BlendMode.Modulate)
+                }
+            },
         colorFilter = if (skin == DiceSkin.Inverted) invertedDiceColors else null,
         painter = painterResource(
             when(dieValue) {

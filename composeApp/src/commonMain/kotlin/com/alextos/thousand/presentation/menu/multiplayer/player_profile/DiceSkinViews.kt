@@ -50,6 +50,7 @@ import thousand.composeapp.generated.resources.dice_skin_inverted
 import thousand.composeapp.generated.resources.dice_skin_save_error
 import thousand.composeapp.generated.resources.dice_skin_standard
 import thousand.composeapp.generated.resources.dice_skin_use_in_games
+import thousand.composeapp.generated.resources.dice_skin_wooden
 import thousand.composeapp.generated.resources.dice_skins_title
 
 private val previewFace = DieValue.SIX
@@ -182,6 +183,7 @@ private fun DiceSkin.displayName(): String = stringResource(
     when (this) {
         DiceSkin.Standard -> Res.string.dice_skin_standard
         DiceSkin.Inverted -> Res.string.dice_skin_inverted
+        DiceSkin.Wooden -> Res.string.dice_skin_wooden
     },
 )
 

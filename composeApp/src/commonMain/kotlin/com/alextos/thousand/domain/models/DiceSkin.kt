@@ -3,6 +3,7 @@ package com.alextos.thousand.domain.models
 enum class DiceSkin(val storageId: String) {
     Standard("standard"),
     Inverted("inverted"),
+    Wooden("wooden"),
     ;
 
     companion object {
