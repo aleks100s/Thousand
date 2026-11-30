@@ -39,7 +39,9 @@ const diceColors = {
   fluffy: { body: '#e4b58f', pip: '#ffffff' },
   plush: { body: '#a3d8d1', pip: '#ffffff' },
   bone: { body: '#d9c3a0', pip: '#ffffff' },
+  toy: { body: '#ffffff', pip: '#1e2c55' },
 };
+const toyFaceColors = ['#f87171', '#ffd359', '#6ad49f', '#63c8f4', '#b38cf0', '#ff9dc4'];
 type DiceSkin = keyof typeof diceColors;
 type Configuration = { request: Request | null; bounds: Bounds; background: string; active: boolean; promptText?: string; isOpponentTurn?: boolean; header?: HeaderState | null; idleText?: string; messages?: SceneMessage[]; advice?: string | null; turnScore?: number; skin?: DiceSkin; isPreview?: boolean };
 type NativeWindow = Window & {
@@ -107,6 +109,16 @@ try {
   scene.add(table);
   const geometry = new RoundedBoxGeometry(1, 1, 1, 4, .09);
   const vertices = geometry.getAttribute('position');
+  const toyColors = new THREE.Float32BufferAttribute(new Float32Array(vertices.count * 3), 3);
+  // Rounded box groups are ordered +X, -X, +Y, -Y, +Z, -Z.
+  const valuesByGroup = [2, 5, 1, 6, 3, 4];
+  geometry.groups.forEach(({ start, count }, group) => {
+    const color = new THREE.Color(toyFaceColors[valuesByGroup[group] - 1]);
+    for (let index = start; index < start + count; index++) {
+      toyColors.setXYZ(index, color.r, color.g, color.b);
+    }
+  });
+  geometry.setAttribute('color', toyColors);
   const silhouetteVertices = [...new Map(Array.from({ length: vertices.count }, (_, i) => {
     const point = new THREE.Vector3().fromBufferAttribute(vertices, i);
     return [point.toArray().map(v => v.toFixed(5)).join(','), point] as const;
@@ -317,11 +329,13 @@ try {
     const iron = selectedSkin === 'iron';
     const shine = selectedSkin === 'shine';
     const fluffy = selectedSkin === 'fluffy';
+    const toy = selectedSkin === 'toy';
     const fabric = fluffy || selectedSkin === 'plush';
     const texture = faceTextures[selectedSkin];
     const map = texture?.image ? texture : null;
-    if (bodyMaterial.map !== map) {
+    if (bodyMaterial.map !== map || bodyMaterial.vertexColors !== toy) {
       bodyMaterial.map = map;
+      bodyMaterial.vertexColors = toy;
       bodyMaterial.bumpMap = fabric ? map : null;
       bodyMaterial.bumpScale = .025;
       bodyMaterial.needsUpdate = true;

@@ -62,6 +62,7 @@ import thousand.composeapp.generated.resources.dice_skin_shine
 import thousand.composeapp.generated.resources.dice_skin_save_error
 import thousand.composeapp.generated.resources.dice_skin_standard
 import thousand.composeapp.generated.resources.dice_skin_starry
+import thousand.composeapp.generated.resources.dice_skin_toy
 import thousand.composeapp.generated.resources.dice_skin_use_in_games
 import thousand.composeapp.generated.resources.dice_skin_winter
 import thousand.composeapp.generated.resources.dice_skin_wooden
@@ -216,6 +217,7 @@ private fun DiceSkin.displayName(): String = stringResource(
         DiceSkin.Fluffy -> Res.string.dice_skin_fluffy
         DiceSkin.Plush -> Res.string.dice_skin_plush
         DiceSkin.Bone -> Res.string.dice_skin_bone
+        DiceSkin.Toy -> Res.string.dice_skin_toy
     },
 )
 

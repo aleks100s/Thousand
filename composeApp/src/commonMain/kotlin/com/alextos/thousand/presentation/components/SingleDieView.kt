@@ -64,7 +64,7 @@ fun SingleDieView(
     when (skin) {
         DiceSkin.Starry, DiceSkin.Winter, DiceSkin.Fire, DiceSkin.Iron,
         DiceSkin.Rotten, DiceSkin.Shine, DiceSkin.Monster, DiceSkin.Mystic, DiceSkin.Fluffy,
-        DiceSkin.Plush, DiceSkin.Bone -> {
+        DiceSkin.Plush, DiceSkin.Bone, DiceSkin.Toy -> {
             DiceFaceView(modifier, dieValue, skin, contentDescription)
             return
         }

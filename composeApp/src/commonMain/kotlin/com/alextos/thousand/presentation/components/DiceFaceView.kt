@@ -12,6 +12,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.semantics.contentDescription
@@ -76,6 +77,11 @@ private val pipPositions = mapOf(
     DieValue.SIX to listOf(topLeft, topRight, Offset(.27f, .5f), Offset(.73f, .5f), bottomLeft, bottomRight),
 )
 
+private val toyFaceColors = listOf(
+    Color(0xFFF87171), Color(0xFFFFD359), Color(0xFF6AD49F),
+    Color(0xFF63C8F4), Color(0xFFB38CF0), Color(0xFFFF9DC4),
+)
+
 @Composable
 internal fun DiceFaceView(modifier: Modifier, dieValue: DieValue, skin: DiceSkin, description: String?) {
     val texture = when (skin) {
@@ -121,6 +127,9 @@ internal fun DiceFaceView(modifier: Modifier, dieValue: DieValue, skin: DiceSkin
                     DiceSkin.Fluffy -> listOf(Color(0xFFFFE0BF), Color(0xFFBF8967))
                     DiceSkin.Plush -> listOf(Color(0xFFBEE7DE), Color(0xFF6FAEAC))
                     DiceSkin.Bone -> listOf(Color(0xFFECDCC0), Color(0xFFBCA17E))
+                    DiceSkin.Toy -> toyFaceColors[dieValue.ordinal].let { color ->
+                        listOf(lerp(color, Color.White, .22f), color)
+                    }
                     else -> listOf(Color(0xFF303134), Color(0xFF0A0A0C))
                 },
                 start = faceOrigin,
@@ -154,6 +163,7 @@ internal fun DiceFaceView(modifier: Modifier, dieValue: DieValue, skin: DiceSkin
                 DiceSkin.Monster -> Color(0xFFFFC351)
                 DiceSkin.Mystic -> Color(0xFF8CEA50)
                 DiceSkin.Bone -> Color(0xFFF4E4C6)
+                DiceSkin.Toy -> Color(0xFF1E2C55)
                 else -> Color.Black
             }
             val diamondFacets = if (skin == DiceSkin.Shine) {
