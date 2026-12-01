@@ -73,13 +73,15 @@ private fun AchievementsContent(
     unlocked: Map<AchievementId, Instant>,
 ) {
     val achievements = remember(unlocked) {
-        AchievementCatalog.all.sortedBy { achievement ->
-            when {
-                achievement.id in unlocked -> 0
-                achievement.visibility == AchievementVisibility.Public -> 1
-                else -> 2
-            }
-        }
+        AchievementCatalog.all.sortedWith(
+            compareBy<AchievementDefinition> { achievement ->
+                when {
+                    achievement.id in unlocked -> 0
+                    achievement.visibility == AchievementVisibility.Public -> 1
+                    else -> 2
+                }
+            }.thenByDescending { unlocked[it.id] },
+        )
     }
     LazyColumn(
         modifier = modifier.fillMaxSize(),
@@ -183,13 +185,15 @@ internal fun AchievementList(
     onAchievementClick: (AchievementId) -> Unit,
 ) {
     val achievements = remember(unlocked) {
-        AchievementCatalog.all.sortedBy { achievement ->
-            when {
-                achievement.id in unlocked -> 0
-                achievement.visibility == AchievementVisibility.Public -> 1
-                else -> 2
-            }
-        }
+        AchievementCatalog.all.sortedWith(
+            compareBy<AchievementDefinition> { achievement ->
+                when {
+                    achievement.id in unlocked -> 0
+                    achievement.visibility == AchievementVisibility.Public -> 1
+                    else -> 2
+                }
+            }.thenByDescending { unlocked[it.id] },
+        )
     }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         achievements.forEach { achievement ->
