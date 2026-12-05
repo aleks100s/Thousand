@@ -28,7 +28,14 @@ import { createNotifications, type SceneMessage } from './notifications';
 import { createScoreTransfer } from './score-transfer';
 import { createRollDurations, ROLL_DURATION_MS } from './roll-timing';
 
-const dieSounds = [dieSound1, dieSound2, dieSound3];
+const prepareSound = (source: string) => {
+  const sound = new Audio(source);
+  sound.preload = 'auto';
+  sound.load();
+  return sound;
+};
+const dieSounds = [dieSound1, dieSound2, dieSound3].map(prepareSound);
+const diceSounds = prepareSound(diceSound);
 let playingSounds: HTMLAudioElement[] = [];
 
 function stopRollSounds() {
@@ -36,19 +43,19 @@ function stopRollSounds() {
   playingSounds = [];
 }
 
-function playRollSounds(count: number) {
+function playRollSounds(count: number): Promise<void> {
   stopRollSounds();
   const shuffled = [...dieSounds];
   for (let i = shuffled.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
   }
-  const sounds = count >= 4 ? [diceSound] : shuffled.slice(0, count);
-  playingSounds = sounds.map(source => {
-    const sound = new Audio(source);
-    void sound.play().catch(() => {});
-    return sound;
+  playingSounds = count >= 4 ? [diceSounds] : shuffled.slice(0, count);
+  const starts = playingSounds.map(sound => {
+    sound.currentTime = 0;
+    return sound.play().catch(() => {});
   });
+  return Promise.all(starts).then(() => {});
 }
 
 type Request = { presentationId: string; values: number[]; animate: boolean; scoringIndices?: number[]; scoreText?: string };
@@ -751,6 +758,20 @@ try {
     render();
     frame = requestAnimationFrame(tick);
   }
+  async function startRoll(id: string, count: number) {
+    if (config.soundEnabled !== false) {
+      // Give preloaded audio time to start, but never block the game if playback fails.
+      try {
+        await Promise.race([
+          playRollSounds(count).then(() => new Promise<void>(resolve => setTimeout(resolve, 80))),
+          new Promise<void>(resolve => setTimeout(resolve, 250)),
+        ]);
+      } catch (error) { console.warn('Dice sound playback failed', error); }
+    }
+    if (failed || complete || currentId !== id || !config.active || !config.request?.animate) return;
+    send('rollStarted', id);
+    frame = requestAnimationFrame(tick);
+  }
   function resize() {
     updateNotifications();
     const width = Math.max(canvas.clientWidth, 1), height = Math.max(canvas.clientHeight, 1);
@@ -803,9 +824,7 @@ try {
         rollDurations = createRollDurations(next.request.values.length);
         rebuild(next.request);
         if (next.request?.animate && config.active && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-          if (config.soundEnabled !== false) playRollSounds(next.request.values.length);
-          send('rollStarted', currentId);
-          frame = requestAnimationFrame(tick);
+          void startRoll(next.request.presentationId, next.request.values.length);
         } else finish();
       } else {
         layout();
