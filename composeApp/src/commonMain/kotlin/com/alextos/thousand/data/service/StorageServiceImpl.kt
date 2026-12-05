@@ -21,6 +21,9 @@ class StorageServiceImpl(
         keyValueStorage.getBoolean(KEY_IS_NOTIFICATION_ENABLED)
             .map { it ?: DEFAULT_IS_NOTIFICATION_ENABLED }
 
+    override val isSoundEnabled: Flow<Boolean> =
+        keyValueStorage.getBoolean(KEY_IS_SOUND_ENABLED).map { it ?: true }
+
     override val isFirstLaunch: Flow<Boolean> =
         keyValueStorage.getBoolean(KEY_IS_FIRST_LAUNCH)
             .map { it ?: DEFAULT_IS_FIRST_LAUNCH }
@@ -40,6 +43,10 @@ class StorageServiceImpl(
         keyValueStorage.saveBoolean(KEY_IS_NOTIFICATION_ENABLED, isEnabled)
     }
 
+    override suspend fun setSoundEnabled(isEnabled: Boolean) {
+        keyValueStorage.saveBoolean(KEY_IS_SOUND_ENABLED, isEnabled)
+    }
+
     override suspend fun setFirstLaunch(isFirstLaunch: Boolean) {
         keyValueStorage.saveBoolean(KEY_IS_FIRST_LAUNCH, isFirstLaunch)
     }
@@ -56,6 +63,7 @@ class StorageServiceImpl(
         const val KEY_IS_MANUAL_INPUT_ENABLED = "is_manual_input_enabled"
         const val KEY_IS_SHAKE_ENABLED = "is_shake_enabled"
         const val KEY_IS_NOTIFICATION_ENABLED = "is_notification_enabled"
+        const val KEY_IS_SOUND_ENABLED = "is_sound_enabled"
         const val KEY_IS_FIRST_LAUNCH = "is_first_launch"
         const val KEY_DICE_SKIN = "dice_skin"
 

@@ -33,6 +33,7 @@ data class DiceSceneConfiguration(
     val turnScore: Int = 0,
     val skin: DiceSkin = DiceSkin.Standard,
     val isPreview: Boolean = false,
+    val soundEnabled: Boolean = true,
 ) {
     val idleText: String get() = if (gameFinished) "Игра окончена" else "Вы в игре!"
     val promptText: String get() = when {
@@ -44,6 +45,7 @@ data class DiceSceneConfiguration(
     fun script(): String {
         val message = buildJsonObject {
             put("active", active)
+            put("soundEnabled", soundEnabled)
             put("skin", skin.storageId)
             put("isPreview", isPreview)
             put("turnScore", turnScore)

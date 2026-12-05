@@ -80,7 +80,7 @@ const diceColors = {
 };
 const toyFaceColors = ['#f87171', '#ffd359', '#6ad49f', '#63c8f4', '#b38cf0', '#ff9dc4'];
 type DiceSkin = keyof typeof diceColors;
-type Configuration = { request: Request | null; bounds: Bounds; background: string; active: boolean; promptText?: string; isOpponentTurn?: boolean; header?: HeaderState | null; idleText?: string; messages?: SceneMessage[]; advice?: string | null; turnScore?: number; skin?: DiceSkin; isPreview?: boolean };
+type Configuration = { request: Request | null; bounds: Bounds; background: string; active: boolean; soundEnabled?: boolean; promptText?: string; isOpponentTurn?: boolean; header?: HeaderState | null; idleText?: string; messages?: SceneMessage[]; advice?: string | null; turnScore?: number; skin?: DiceSkin; isPreview?: boolean };
 type NativeWindow = Window & {
   DiceNative?: { postMessage(message: string): void };
   webkit?: { messageHandlers?: { diceScene?: { postMessage(message: string): void } } };
@@ -803,7 +803,7 @@ try {
         rollDurations = createRollDurations(next.request.values.length);
         rebuild(next.request);
         if (next.request?.animate && config.active && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-          playRollSounds(next.request.values.length);
+          if (config.soundEnabled !== false) playRollSounds(next.request.values.length);
           send('rollStarted', currentId);
           frame = requestAnimationFrame(tick);
         } else finish();
@@ -818,6 +818,7 @@ try {
     if (failed) return;
     try {
       const next = JSON.parse(message) as Configuration;
+      if (next.soundEnabled === false) stopRollSounds();
       if (next.request && (!next.request.values.length || next.request.values.length > 5 || next.request.values.some(v => !Number.isInteger(v) || v < 1 || v > 6))) throw new Error('Invalid dice');
       document.body.classList.toggle('has-header', !!next.header);
       notificationConfig = next;

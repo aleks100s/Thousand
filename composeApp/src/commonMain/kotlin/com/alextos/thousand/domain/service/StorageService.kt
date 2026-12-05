@@ -10,6 +10,8 @@ interface StorageService {
 
     val isNotificationEnabled: Flow<Boolean>
 
+    val isSoundEnabled: Flow<Boolean>
+
     val isFirstLaunch: Flow<Boolean>
 
     val selectedDiceSkin: Flow<DiceSkin>
@@ -19,6 +21,8 @@ interface StorageService {
     suspend fun setShakeEnabled(isEnabled: Boolean)
 
     suspend fun setNotificationEnabled(isEnabled: Boolean)
+
+    suspend fun setSoundEnabled(isEnabled: Boolean)
 
     suspend fun setFirstLaunch(isFirstLaunch: Boolean)
 

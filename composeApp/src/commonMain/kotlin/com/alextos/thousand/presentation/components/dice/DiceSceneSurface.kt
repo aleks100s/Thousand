@@ -11,7 +11,9 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.alextos.thousand.domain.service.DiceHapticsService
+import com.alextos.thousand.domain.service.StorageService
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
@@ -29,6 +31,7 @@ fun DiceSceneSurface(
 ) {
     var html by remember { mutableStateOf<String?>(null) }
     val haptics = koinInject<DiceHapticsService>()
+    val soundEnabled by koinInject<StorageService>().isSoundEnabled.collectAsStateWithLifecycle(initialValue = false)
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     DisposableEffect(lifecycle, coordinator) {
         val observer = LifecycleEventObserver { _, _ ->
@@ -75,7 +78,7 @@ fun DiceSceneSurface(
     }
     if (state.phase != DiceScenePhase.Error) {
         html?.let {
-            DiceSceneView(it, configuration, { event ->
+            DiceSceneView(it, configuration.copy(soundEnabled = soundEnabled), { event ->
                 coordinator.onEvent(event)
                 onSceneEvent(event)
             }, modifier)

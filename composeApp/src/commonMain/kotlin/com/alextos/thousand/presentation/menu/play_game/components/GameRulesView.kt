@@ -13,6 +13,7 @@ import androidx.compose.ui.unit.dp
 import com.alextos.thousand.domain.models.GameSettings
 import com.alextos.thousand.presentation.components.GameSettingOption
 import com.alextos.thousand.presentation.components.GameSettingsCard
+import com.alextos.thousand.presentation.components.SoundSettingsCard
 
 @Composable
 fun GameSettingsSheet(
@@ -26,6 +27,7 @@ fun GameSettingsSheet(
             val option = GameSettingOption.Notifications
             GameSettingsCard("Уведомления", option.description, option.icon, isNotificationEnabled, onNotificationEnabledChange)
         }
+        item(key = "sound", contentType = "setting") { SoundSettingsCard() }
         items(GameSettingOption.entries.drop(2), key = { it.name }, contentType = { "rule" }) { option ->
             GameSettingsCard(option.title, option.description, option.icon, option.checked(settings),
                 value = if (option.checked(settings)) "Включено" else "Отключено")

@@ -8,6 +8,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -16,6 +18,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.alextos.thousand.common.ListScreenContent
 import com.alextos.thousand.domain.models.GameSettings
+import com.alextos.thousand.domain.service.StorageService
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.launch
+import org.koin.compose.koinInject
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import thousand.composeapp.generated.resources.*
@@ -49,13 +55,18 @@ fun GameSettingsView(
         ) {
             if (singlePlayer) {
                 item(key = "mode", contentType = "mode") { GameModeCard(settings, onSettingsChange) }
+            } else {
+                item(key = "sound", contentType = "setting") { SoundSettingsCard() }
             }
             items(options, key = { it.name }, contentType = { "setting" }) { option ->
-                GameSettingsCard(
-                    title = option.title, description = option.description, icon = option.icon,
-                    checked = option.checked(settings),
-                    onCheckedChange = { onSettingsChange(option.update(settings, it)) },
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    GameSettingsCard(
+                        title = option.title, description = option.description, icon = option.icon,
+                        checked = option.checked(settings),
+                        onCheckedChange = { onSettingsChange(option.update(settings, it)) },
+                    )
+                    if (option == GameSettingOption.Notifications) SoundSettingsCard()
+                }
             }
             if (onContinue != null) {
                 item(key = "continue", contentType = "action") {
@@ -70,6 +81,20 @@ fun GameSettingsView(
             }
         }
     }
+}
+
+@Composable
+internal fun SoundSettingsCard() {
+    val storage = koinInject<StorageService>()
+    val enabled by storage.isSoundEnabled.collectAsStateWithLifecycle(initialValue = false)
+    val scope = rememberCoroutineScope()
+    GameSettingsCard(
+        title = "Звуки игры",
+        description = "Воспроизводить звуки во время игры.",
+        icon = Res.drawable.volume_up_24px,
+        checked = enabled,
+        onCheckedChange = { scope.launch { storage.setSoundEnabled(it) } },
+    )
 }
 
 @Composable
