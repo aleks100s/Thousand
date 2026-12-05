@@ -1,4 +1,5 @@
 import './design-tokens.css';
+import './font.css';
 import { designColors } from './design-tokens';
 import appBackground from '../../../composeApp/src/commonMain/composeResources/drawable/app_background.jpg?inline';
 import woodGrain from '../../../composeApp/src/commonMain/composeResources/drawable/wood_dice_grain.jpg?inline';

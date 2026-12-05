@@ -11,12 +11,12 @@
     .has-header #table-scene{top:104px}
     canvas{display:block;width:100%;height:100%;touch-action:none}
     #wooden-frame{position:absolute;inset:0;pointer-events:none}
-    #roll-result{position:absolute;transform:translateX(-50%);width:76%;text-align:center;pointer-events:none;color:var(--app-text-primary);font-family:system-ui,-apple-system,sans-serif;text-shadow:0 2px 8px rgba(0,0,0,.5)}
+    #roll-result{position:absolute;transform:translateX(-50%);width:76%;text-align:center;pointer-events:none;color:var(--app-text-primary);font-family:Rubik,system-ui,-apple-system,sans-serif;text-shadow:0 2px 8px rgba(0,0,0,.5)}
     #roll-score,#table-empty{font-size:30px;font-weight:650;line-height:1.2;letter-spacing:-.5px}
-    #table-empty{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;text-align:center;color:var(--app-text-primary);font-family:system-ui,-apple-system,sans-serif;text-shadow:0 2px 8px rgba(0,0,0,.5)}
+    #table-empty{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;text-align:center;color:var(--app-text-primary);font-family:Rubik,system-ui,-apple-system,sans-serif;text-shadow:0 2px 8px rgba(0,0,0,.5)}
     #table-empty[hidden]{display:none}
     #roll-prompt{margin-top:7px;font-size:14px;line-height:1.4;color:var(--app-text-secondary)}
-    #game-header{box-sizing:border-box;position:absolute;inset:0 0 auto;height:104px;background:linear-gradient(110deg,var(--app-navigation-top),var(--app-navigation-bottom));color:var(--app-text-primary);font-family:system-ui,-apple-system,sans-serif;z-index:2;border-bottom:1px solid var(--app-outline-subtle)}
+    #game-header{box-sizing:border-box;position:absolute;inset:0 0 auto;height:104px;background:linear-gradient(110deg,var(--app-navigation-top),var(--app-navigation-bottom));color:var(--app-text-primary);font-family:Rubik,system-ui,-apple-system,sans-serif;z-index:2;border-bottom:1px solid var(--app-outline-subtle)}
     .players-list{--player-avatar-size:var(--app-badge);display:flex;min-height:54px;gap:16px;padding:10px 16px 4px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;touch-action:pan-x;overscroll-behavior-x:contain}
     .players-list::-webkit-scrollbar{display:none}
     .header-player{flex:1 0 auto;min-width:140px;display:flex;align-items:center;gap:12px;padding:3px 4px;border:0;background:none;color:inherit;text-align:left;font:inherit;cursor:pointer}
@@ -56,7 +56,7 @@
       #roll-score,#table-empty{font-size:24px}
       #roll-prompt{font-size:12px;margin-top:5px}
     }
-    #game-notifications{position:absolute;inset:0;pointer-events:none;z-index:10;font:14px/1.5 system-ui,-apple-system,sans-serif;color:var(--app-text-primary)}
+    #game-notifications{position:absolute;inset:0;pointer-events:none;z-index:10;font:14px/1.5 Rubik,system-ui,-apple-system,sans-serif;color:var(--app-text-primary)}
     .toast-stack{position:absolute;right:16px;top:var(--notifications-top,12px);display:flex;flex-direction:column;align-items:flex-end;gap:9px;width:min(320px,calc(100% - 32px));max-height:calc(100% - var(--notifications-top,12px) - var(--notifications-bottom,90px) - 12px);overflow-y:auto;scrollbar-width:thin;pointer-events:auto;padding:0 0 8px 6px;box-sizing:border-box}
     .game-bubble{--bubble-accent:var(--app-accent);box-sizing:border-box;position:relative;display:flex;align-items:flex-start;gap:var(--app-item-gap);background:var(--app-surface);border:var(--app-border) solid var(--app-outline);border-left:3px solid var(--bubble-accent);border-radius:var(--app-panel-radius) var(--app-panel-radius) var(--app-inset-radius) var(--app-panel-radius);box-shadow:0 6px 18px #0006,inset 0 1px #ffffff0d;color:var(--app-text-primary)}
     .game-toast{flex-shrink:0;max-width:100%;padding:12px 52px 12px 12px;pointer-events:auto;animation:bubble-arrive .2s ease-out}
@@ -66,7 +66,7 @@
     .bubble-icon svg{display:block;width:100%;height:100%;overflow:visible}
     .bubble-copy{min-width:0;white-space:pre-wrap;overflow-wrap:anywhere}
     .game-toast .bubble-copy{max-height:180px;overflow:auto}
-    .bubble-close{position:absolute;top:0;right:0;width:var(--app-touch-target);height:var(--app-touch-target);border:0;border-radius:50%;background:transparent;color:var(--app-text-secondary);font:24px/1 system-ui;cursor:pointer;touch-action:manipulation}
+    .bubble-close{position:absolute;top:0;right:0;width:var(--app-touch-target);height:var(--app-touch-target);border:0;border-radius:50%;background:transparent;color:var(--app-text-secondary);font:24px/1 Rubik,system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
     .bubble-close:focus-visible{outline:2px solid var(--app-accent);outline-offset:1px}
     .bubble-close:hover{background:#ffffff12}
     .game-advice{--bubble-accent:var(--app-positive);position:absolute;bottom:var(--notifications-bottom,90px);left:50%;transform:translateX(-50%);width:calc(100% - 32px);max-width:650px;padding:10px 13px;border-color:var(--app-positive);border-radius:var(--app-row-radius);background:var(--app-surface-raised);font-size:12px;line-height:1.5;pointer-events:auto;max-height:30%;overflow:auto}
