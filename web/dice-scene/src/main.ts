@@ -18,7 +18,7 @@ import leopardFur from '../../../composeApp/src/commonMain/composeResources/draw
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { faceNormals, orientationFor, pipOrientationFor } from './orientation';
-import { createFeltMaterial, drawWoodenFrame } from './table';
+import { createWoodMaterial } from './table';
 import { createGameHeader, type HeaderState } from './header';
 import { createNotifications, type SceneMessage } from './notifications';
 import { createScoreTransfer } from './score-transfer';
@@ -77,7 +77,6 @@ let startedAt: number | null = null;
 let complete = true;
 let failed = false;
 const canvas = document.querySelector('canvas')!;
-const woodenFrame = document.querySelector<HTMLCanvasElement>('#wooden-frame')!;
 const result = document.querySelector<HTMLElement>('#roll-result')!;
 const score = document.querySelector<HTMLElement>('#roll-score')!;
 const prompt = document.querySelector<HTMLElement>('#roll-prompt')!;
@@ -112,7 +111,7 @@ try {
   light.shadow.bias = -.0002;
   light.shadow.radius = 4;
   scene.add(light);
-  const tableMaterial = createFeltMaterial(renderer);
+  const tableMaterial = createWoodMaterial(renderer, () => render());
   const table = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), tableMaterial);
   table.rotation.x = -Math.PI / 2;
   table.receiveShadow = true;
@@ -729,7 +728,6 @@ try {
     updateNotifications();
     const width = Math.max(canvas.clientWidth, 1), height = Math.max(canvas.clientHeight, 1);
     renderer.setSize(width, height, false);
-    canvas.style.clipPath = drawWoodenFrame(woodenFrame, width, height, renderer.getPixelRatio());
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
     layout();
@@ -753,7 +751,6 @@ try {
         renderer.setSize(Math.max(canvas.clientWidth, 1), Math.max(canvas.clientHeight, 1), false);
         camera.aspect = canvas.clientWidth / Math.max(canvas.clientHeight, 1);
         camera.updateProjectionMatrix();
-        canvas.style.clipPath = drawWoodenFrame(woodenFrame, canvas.clientWidth, canvas.clientHeight, renderer.getPixelRatio());
       }
       scene.background = null;
       emptyTable.hidden = !!next.request;

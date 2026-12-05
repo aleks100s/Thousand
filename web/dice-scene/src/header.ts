@@ -23,14 +23,47 @@ const coincidentMarkerDistance = 1; // CSS pixel
 export function createGameHeader(root: HTMLElement, emit: (event: HeaderEvent) => void,
   startScoreTransfer: (playerId: string, gameId: string) => ((progress: number) => void) | undefined = () => undefined,
 ) {
+  const navigation = document.createElement('div'); navigation.className = 'player-navigation';
   const list = document.createElement('div'); list.className = 'players-list';
+  list.setAttribute('aria-label', 'Игроки');
+  const previous = document.createElement('button'); previous.type = 'button'; previous.className = 'player-arrow';
+  previous.setAttribute('aria-label', 'Предыдущий игрок');
+  previous.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8 12l7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const next = document.createElement('button'); next.type = 'button'; next.className = 'player-arrow';
+  next.setAttribute('aria-label', 'Следующий игрок');
+  next.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  navigation.append(previous, list, next);
+  let selectedPlayerId: string | null = null;
+  function selectPlayer(index: number, smooth = true) {
+    const cards = Array.from(list.children) as HTMLElement[];
+    if (!cards.length) return;
+    const selected = cards[Math.max(0, Math.min(index, cards.length - 1))];
+    selectedPlayerId = selected.dataset.playerId ?? null;
+    updateArrows();
+    list.scrollTo({ left: selected.offsetLeft - list.offsetLeft, behavior: smooth ? 'smooth' : 'instant' });
+  }
+  function selectedIndex() {
+    return Math.max(0, Array.from(list.children).findIndex(card => (card as HTMLElement).dataset.playerId === selectedPlayerId));
+  }
+  function updateArrows() {
+    const index = selectedIndex();
+    previous.disabled = list.children.length < 2 || index === 0;
+    next.disabled = list.children.length < 2 || index === list.children.length - 1;
+  }
+  previous.addEventListener('click', () => selectPlayer(selectedIndex() - 1));
+  next.addEventListener('click', () => selectPlayer(selectedIndex() + 1));
+  list.addEventListener('scroll', () => {
+    const index = Math.round(list.scrollLeft / Math.max(list.clientWidth, 1));
+    const card = list.children[index] as HTMLElement | undefined;
+    if (card) { selectedPlayerId = card.dataset.playerId ?? null; updateArrows(); }
+  }, { passive: true });
   const progressRow = document.createElement('div'); progressRow.className = 'progress-row';
   const track = document.createElement('div'); track.className = 'score-track'; track.setAttribute('role', 'group');
   const zones = document.createElement('div'); zones.className = 'barrel-zones'; zones.setAttribute('aria-hidden', 'true');
   const ticks = document.createElement('div'); ticks.className = 'barrel-ticks';
   const markers = document.createElement('div'); markers.className = 'score-markers';
   track.append(zones, ticks, markers);
-  const goal = document.createElement('span'); goal.className = 'score-goal'; progressRow.append(track, goal); root.append(list, progressRow);
+  const goal = document.createElement('span'); goal.className = 'score-goal'; progressRow.append(track, goal); root.append(navigation, progressRow);
   let shown: HeaderState | null = null, latest: HeaderState | null = null;
   let pending: (() => void) | null = null, animation = 0, animating = false;
   let scoreTransfer: ((progress: number) => void) | undefined;
@@ -80,7 +113,9 @@ export function createGameHeader(root: HTMLElement, emit: (event: HeaderEvent) =
   new ResizeObserver(positionMarkers).observe(track);
 
   function render(state: HeaderState) {
-    const previousScroll = list.scrollLeft;
+    if (state.gameId !== shown?.gameId || state.activePlayerId !== shown?.activePlayerId) {
+      selectedPlayerId = state.activePlayerId;
+    }
     list.replaceChildren();
     markers.replaceChildren();
     scoreViews.clear();
@@ -125,9 +160,14 @@ export function createGameHeader(root: HTMLElement, emit: (event: HeaderEvent) =
         }
         avatar.append(bolts);
       }
-      meta.append(name, score); card.append(avatar, meta); list.append(card);
+      meta.append(name, score);
+      if (player.id === state.activePlayerId) {
+        const turn = document.createElement('span'); turn.className = 'player-turn'; turn.textContent = 'Ход игрока'; meta.append(turn);
+      }
+      card.append(avatar, meta); list.append(card);
     });
-    list.scrollLeft = previousScroll;
+    selectPlayer(selectedIndex(), false);
+    updateArrows();
     ticks.replaceChildren();
     zones.replaceChildren();
     for (let i = 0; i + 1 < state.barrelBoundaries.length; i += 2) {
@@ -137,6 +177,14 @@ export function createGameHeader(root: HTMLElement, emit: (event: HeaderEvent) =
       zone.style.width = `${(end - start) / state.goal * 100}%`;
       zones.append(zone);
     }
+    for (let i = 0; i <= 20; i++) {
+      const tick = document.createElement('span'); tick.className = `ruler-tick${i % 5 === 0 ? ' major' : ''}`;
+      tick.style.left = `${i * 5}%`;
+      if (i % 5 === 0 && i < 20) {
+        const label = document.createElement('span'); label.textContent = String(Math.round(state.goal * i / 20)); tick.append(label);
+      }
+      ticks.append(tick);
+    }
     state.barrelBoundaries.forEach(boundary => {
       const tick = document.createElement('span'); tick.className = 'barrel-tick'; tick.style.left = `${boundary / state.goal * 100}%`;
       tick.title = `${boundary} очков — граница бочки`; tick.setAttribute('aria-label', tick.title);
@@ -145,11 +193,7 @@ export function createGameHeader(root: HTMLElement, emit: (event: HeaderEvent) =
     goal.textContent = String(state.goal);
     track.setAttribute('aria-label', `Шкала очков от 0 до ${state.goal}`);
     positionMarkers();
-    const activeCard = Array.from(list.children).find(el => (el as HTMLElement).dataset.playerId === state.activePlayerId) as HTMLElement | undefined;
-    if (activeCard && state.activePlayerId !== shown?.activePlayerId) {
-      const left = activeCard.offsetLeft - list.offsetLeft, right = left + activeCard.offsetWidth;
-      if (left < list.scrollLeft || right > list.scrollLeft + list.clientWidth) list.scrollTo({ left: left - (list.clientWidth - activeCard.offsetWidth) / 2, behavior: 'smooth' });
-    }
+
   }
   function finish() {
     cancelAnimationFrame(animation); animation = 0;

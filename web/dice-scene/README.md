@@ -28,9 +28,8 @@ changing this label does not replay the roll.
 
 The optional header contains immutable saved player scores, the active player ID,
 the game goal and enabled barrel boundaries. The header sits above the table
-(104px in portrait, 82px in landscape);
-native normalized overlay bounds are converted to table coordinates. Cards grow
-to fill the row or scroll horizontally when their intrinsic widths no longer fit.
+(122px in portrait, 100px in landscape);
+native normalized overlay bounds are converted to table coordinates. One player is shown at a time; swipe the player row or use the arrows to browse players in order. The active player is selected when the turn changes.
 Player selection events retain native player actions, online state, bolts and reactions.
 One score track shows each player's color and initial. Markers sharing a position
 within one CSS pixel form a single count badge. Partially overlapping markers stay
@@ -48,10 +47,7 @@ as `diceSceneEvent` CustomEvents. New IDs replace previous animations; resizing
 and repeated configurations never replay a roll. Opposite die faces sum to seven.
 
 The artifact is self-contained; no CDN, network access, external textures or local file URLs.
-The green-teal felt uses generated color and bump tiles with mottled nap and
-short wool fibers; the wooden perimeter uses
-a separate canvas with grain and rounded, oval rails, redrawn only on resize.
-The table casts an outer shadow; the raised rim casts a shadow onto the felt,
-with highlights and dice shadows matching a light source on the left.
+The playing surface uses the bundled light wood texture across the whole scene.
+The score track is presented as a wooden ruler with player markers and barrel boundaries.
 Rendering stops when a roll settles. WebGL context loss is reported to the native
 fallback rather than silently recreating a scene with stale state.
