@@ -73,6 +73,7 @@ actual fun DiceSceneView(
         modifier = modifier,
         factory = {
             val settings = WKWebViewConfiguration()
+            settings.mediaTypesRequiringUserActionForPlayback = 0u
             settings.userContentController.addScriptMessageHandler(handler, "diceScene")
             WKWebView(frame = CGRectZero.readValue(), configuration = settings).apply {
                 handler.webView = this

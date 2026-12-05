@@ -42,6 +42,7 @@ actual fun DiceSceneView(
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
                 settings.apply {
                     javaScriptEnabled = true
+                    mediaPlaybackRequiresUserGesture = false
                     domStorageEnabled = false
                     allowFileAccess = false
                     allowContentAccess = false

@@ -15,6 +15,10 @@ import boneSurface from '../../../composeApp/src/commonMain/composeResources/dra
 import flowerLeaves from '../../../composeApp/src/commonMain/composeResources/drawable/flower_dice_leaves.jpg?inline';
 import mummyBandages from '../../../composeApp/src/commonMain/composeResources/drawable/mummy_dice_bandages.jpg?inline';
 import leopardFur from '../../../composeApp/src/commonMain/composeResources/drawable/leopard_dice_fur.jpg?inline';
+import dieSound1 from './sounds/die_sound_1.wav?inline';
+import dieSound2 from './sounds/die_sound_2.mp3?inline';
+import dieSound3 from './sounds/die_sound_3.mp3?inline';
+import diceSound from './sounds/dice_sound.wav?inline';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { faceNormals, orientationFor, pipOrientationFor } from './orientation';
@@ -23,6 +27,29 @@ import { createGameHeader, type HeaderState } from './header';
 import { createNotifications, type SceneMessage } from './notifications';
 import { createScoreTransfer } from './score-transfer';
 import { createRollDurations, ROLL_DURATION_MS } from './roll-timing';
+
+const dieSounds = [dieSound1, dieSound2, dieSound3];
+let playingSounds: HTMLAudioElement[] = [];
+
+function stopRollSounds() {
+  playingSounds.forEach(sound => sound.pause());
+  playingSounds = [];
+}
+
+function playRollSounds(count: number) {
+  stopRollSounds();
+  const shuffled = [...dieSounds];
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  }
+  const sounds = count >= 4 ? [diceSound] : shuffled.slice(0, count);
+  playingSounds = sounds.map(source => {
+    const sound = new Audio(source);
+    void sound.play().catch(() => {});
+    return sound;
+  });
+}
 
 type Request = { presentationId: string; values: number[]; animate: boolean; scoringIndices?: number[]; scoreText?: string };
 type Bounds = { left: number; top: number; right: number; bottom: number };
@@ -757,6 +784,7 @@ try {
       emptyTable.textContent = next.idleText ?? 'Вы в игре!';
       if (!next.request) {
         stopFrame();
+        stopRollSounds();
         currentId = undefined;
         startedAt = null;
         complete = true;
@@ -767,6 +795,7 @@ try {
       }
       if (isNew) {
         stopFrame();
+        stopRollSounds();
         result.hidden = true;
         currentId = next.request?.presentationId;
         complete = false;
@@ -774,12 +803,13 @@ try {
         rollDurations = createRollDurations(next.request.values.length);
         rebuild(next.request);
         if (next.request?.animate && config.active && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          playRollSounds(next.request.values.length);
           send('rollStarted', currentId);
           frame = requestAnimationFrame(tick);
         } else finish();
       } else {
         layout();
-        if (!config.active || !next.request?.animate) finish();
+        if (!config.active || !next.request?.animate) { stopRollSounds(); finish(); }
         else if (complete) { pose(ROLL_DURATION_MS); render(); positionResult(); }
       }
     } catch (error) { console.error('Dice scene update failed', error); failed = true; stopFrame(); send('error', currentId); }
@@ -799,7 +829,7 @@ try {
     event.preventDefault(); failed = true; stopFrame(); send('error', currentId);
   });
   window.addEventListener('error', () => { failed = true; stopFrame(); send('error', currentId); });
-  document.addEventListener('visibilitychange', () => { updateNotifications(); if (document.hidden) { header.stop(); finish(); } });
+  document.addEventListener('visibilitychange', () => { updateNotifications(); if (document.hidden) { stopRollSounds(); header.stop(); finish(); } });
   new ResizeObserver(resize).observe(canvas);
   resize();
   send('ready');
