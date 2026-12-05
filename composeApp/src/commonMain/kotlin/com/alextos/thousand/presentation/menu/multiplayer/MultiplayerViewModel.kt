@@ -3,6 +3,7 @@ package com.alextos.thousand.presentation.menu.multiplayer
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.alextos.thousand.application.analytics.GameAnalytics
 import com.alextos.thousand.domain.models.LobbyCode
 import com.alextos.thousand.domain.models.UserKind
 import com.alextos.thousand.domain.usecase.user.GetAllUsersUseCase
@@ -30,6 +31,7 @@ class MultiplayerViewModel(
     private val multiplayerRepository: MultiplayerRepository,
     private val getAllUsersUseCase: GetAllUsersUseCase,
     private val savedStateHandle: SavedStateHandle,
+    private val analytics: GameAnalytics,
 ) : ViewModel() {
     private val _state = MutableStateFlow(MultiplayerState())
     val state: StateFlow<MultiplayerState> = _state.asStateFlow()
@@ -174,26 +176,33 @@ class MultiplayerViewModel(
     private fun joinPendingInvitation() {
         val code = savedStateHandle.get<String>("pendingLobby") ?: return
         updateLobbyId(code)
-        joinLobby()
+        joinLobby(fromInvite = true)
     }
 
-    private fun joinLobby() {
+    private fun joinLobby(fromInvite: Boolean = false) {
         val lobbyId = LobbyCode.normalize(state.value.lobbyId)
         if (lobbyId.isBlank() || !state.value.isAuthorized || joinJob?.isActive == true) return
         joinJob = viewModelScope.launch {
             _state.update { it.copy(isJoiningLobby = true, lobbyError = null) }
+            analytics.lobbyJoinAttempted(fromInvite)
+            var failureReason = "join_failed"
             try {
                 val key = withTimeoutOrNull(10_000) { multiplayerRepository.joinLobby(
                         lobbyId,
                         getAllUsersUseCase().first().first { it.kind == UserKind.MainUser && it.id == nativeAccountService.userId.value },
                     ) }
-                    ?: error("Не удалось подключиться вовремя. Попробуйте ещё раз.")
+                    ?: run {
+                        failureReason = "timeout"
+                        error("Не удалось подключиться вовремя. Попробуйте ещё раз.")
+                    }
                 check(key.isNotBlank()) { "Не удалось подключиться к лобби" }
+                analytics.lobbyJoinResult(fromInvite)
                 _state.update { it.copy(isJoinLobbySheetVisible = false, lobbyId = "") }
                 savedStateHandle.remove<String>("pendingLobby")
                 _events.send(MultiplayerEvent.OpenLobby(key))
             } catch (e: Exception) {
                 currentCoroutineContext().ensureActive()
+                analytics.lobbyJoinResult(fromInvite, failureReason)
                 savedStateHandle.remove<String>("pendingLobby")
                 _state.update {
                     it.copy(

@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
+import com.alextos.thousand.application.analytics.GameAnalytics
 import com.alextos.thousand.domain.models.GameButton
 import com.alextos.thousand.domain.models.DiceRoll
 import com.alextos.thousand.domain.models.Die
@@ -61,8 +62,10 @@ class MultiplayerGameViewModel(
     private val achievementService: AchievementService,
     private val diceSkinService: DiceSkinService,
     private val getAllUsersUseCase: GetAllUsersUseCase,
+    private val analytics: GameAnalytics,
 ) : ViewModel(), ShakeDeviceObserverDelegate, GamePresenceObserverDelegate {
-    private val gameId = savedStateHandle.toRoute<MultiplayerRoute.MultiplayerGame>().gameId
+    private val route = savedStateHandle.toRoute<MultiplayerRoute.MultiplayerGame>()
+    private val gameId = route.gameId
 
     private val _state = MutableStateFlow(MultiplayerGameState(gameCode = gameId))
     val state: StateFlow<MultiplayerGameState> = _state.asStateFlow()
@@ -73,6 +76,7 @@ class MultiplayerGameViewModel(
     private var rollBlocked = false
     private var remoteGame: RemoteGame? = null
     private var pendingGameFinish: RemoteGame? = null
+    private var pendingRematchRoundId: String? = null
     private var isUserAwayFromGame = false
     private val shownReactionIds = mutableSetOf<String>()
 
@@ -98,6 +102,7 @@ class MultiplayerGameViewModel(
                     if (previous == null || (previous.isFinished() && !game.isFinished())) {
                         viewModelScope.launch { publishDiceSkin() }
                     }
+                    trackObservedGame(previous, game)
                     checkObservedAchievements(previous, game)
                 }
         }
@@ -278,7 +283,7 @@ class MultiplayerGameViewModel(
     }
 
     private fun rematch() {
-        if (pendingGameFinish != null) return
+        if (pendingGameFinish != null || pendingRematchRoundId != null) return
         viewModelScope.launch {
             val remoteGame = remoteGame ?: return@launch
             val players = remoteGame.players.map { player ->
@@ -312,7 +317,15 @@ class MultiplayerGameViewModel(
                 messagesToShow = emptyList(),
             )
 
-            updateRemote(resetGame.startAchievementRound())
+            val rematch = resetGame.startAchievementRound(isRematch = true)
+            pendingRematchRoundId = rematch.achievementTurn?.roundId
+            try {
+                if (updateRemote(rematch)) {
+                    accountService.userId.value?.let { analytics.onlineGameStarted(rematch, it) }
+                }
+            } finally {
+                pendingRematchRoundId = null
+            }
         }
     }
 
@@ -507,6 +520,9 @@ class MultiplayerGameViewModel(
         pendingGameFinish = game
         try {
             finishRemoteGame(game) { savedResult ->
+                accountService.userId.value?.let {
+                    analytics.onlineGameCompleted(savedResult.game, it, observedInPlay = true)
+                }
                 checkAchievements { accountId ->
                     achievementService.onOnlineGameFinished(savedResult.game, accountId)
                 }
@@ -517,6 +533,30 @@ class MultiplayerGameViewModel(
             _events.emit(MultiplayerGameEvent.Error(e.message ?: "Ошибка при завершении игры"))
         } finally {
             if (pendingGameFinish === game) pendingGameFinish = null
+        }
+    }
+
+    private suspend fun trackObservedGame(previous: RemoteGame?, game: RemoteGame) {
+        val accountId = accountService.userId.value ?: return
+        if (game.players.none { it.user.id == accountId }) return
+        if (game.isFinished()) {
+            if (game.finishedAt != null && pendingGameFinish == null) {
+                analytics.onlineGameCompleted(game, accountId, observedInPlay = previous?.isFinished() == false)
+            }
+            return
+        }
+
+        val roundId = game.achievementTurn?.roundId
+        val previousRoundId = previous?.achievementTurn?.roundId
+        val newRound = previous != null && (previous.isFinished() ||
+            (roundId != null && roundId != previousRoundId &&
+                (previousRoundId != null || game.achievementTurn.isRematch)))
+        if ((previous == null && route.fromLobby) || newRound) {
+            if (pendingRematchRoundId == null || pendingRematchRoundId != roundId) {
+                analytics.onlineGameStarted(game, accountId, isRematch = newRound || game.achievementTurn?.isRematch == true)
+            }
+        } else if (previous == null) {
+            analytics.onlineGameResumed(game, accountId)
         }
     }
 

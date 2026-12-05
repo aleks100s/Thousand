@@ -28,7 +28,7 @@ sealed interface MenuRoute {
     data class Multiplayer(val invitationCode: String? = null, val invitationId: Long = 0) : MenuRoute
 
     @Serializable
-    data class PlayGame(val gameId: Long) : MenuRoute
+    data class PlayGame(val gameId: Long, val resume: Boolean = false) : MenuRoute
 
     @Serializable
     data class GameScore(val gameId: Long) : MenuRoute

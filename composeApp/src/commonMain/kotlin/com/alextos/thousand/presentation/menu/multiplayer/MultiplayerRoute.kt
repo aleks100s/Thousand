@@ -14,6 +14,6 @@ sealed interface MultiplayerRoute {
         MultiplayerRoute
 
     @Serializable
-    data class MultiplayerGame(val gameId: String) :
+    data class MultiplayerGame(val gameId: String, val fromLobby: Boolean = false) :
         MultiplayerRoute
 }

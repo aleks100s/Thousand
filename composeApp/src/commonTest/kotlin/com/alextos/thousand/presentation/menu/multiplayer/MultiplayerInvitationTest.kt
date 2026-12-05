@@ -1,5 +1,6 @@
 package com.alextos.thousand.presentation.menu.multiplayer
 
+import com.alextos.thousand.application.analytics.noopGameAnalytics
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.alextos.thousand.domain.models.*
@@ -142,7 +143,7 @@ class MultiplayerInvitationTest {
     }
 
     private fun viewModel(account: MutableNativeAccountService, repository: MultiplayerRepository, handle: SavedStateHandle = SavedStateHandle()) =
-        MultiplayerViewModel(account, repository, GetAllUsersUseCase(FakeGameRepository()), handle)
+        MultiplayerViewModel(account, repository, GetAllUsersUseCase(FakeGameRepository()), handle, noopGameAnalytics)
 }
 
 private class FakeMultiplayerRepository : MultiplayerRepository {

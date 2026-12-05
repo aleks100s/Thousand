@@ -2,7 +2,10 @@ package com.alextos.thousand.di
 
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import com.alextos.thousand.application.analytics.AnalyticsLogger
+import com.alextos.thousand.data.service.AndroidAnalyticsLogger
 import com.alextos.thousand.data.ThousandDatabase
+import com.google.firebase.analytics.FirebaseAnalytics
 import com.alextos.thousand.data.service.AndroidDiceHapticsService
 import com.alextos.thousand.data.local.PREFERENCES_DATA_STORE_FILE_NAME
 import com.alextos.thousand.data.local.createPreferencesDataStore
@@ -14,6 +17,7 @@ import org.koin.core.module.Module
 import org.koin.dsl.module
 
 actual val platformModule: Module = module {
+    single<AnalyticsLogger> { AndroidAnalyticsLogger(FirebaseAnalytics.getInstance(androidContext())) }
     single<ThousandDatabase> {
         getRoomDatabase(
             builder = getDatabaseBuilder(androidContext()),

@@ -1,5 +1,6 @@
 package com.alextos.thousand.domain.service
 
+import com.alextos.thousand.application.analytics.GameAnalytics
 import com.alextos.thousand.domain.models.AchievementId
 import com.alextos.thousand.domain.models.DiceRoll
 import com.alextos.thousand.domain.models.Effect
@@ -18,6 +19,7 @@ import kotlin.time.Instant
 
 class AchievementService(
     private val store: AchievementStore,
+    private val analytics: GameAnalytics,
 ) {
     private val notifications = Channel<AchievementId>(Channel.UNLIMITED)
     private val onlineProgressMutex = Mutex()
@@ -73,7 +75,7 @@ class AchievementService(
         rollCount: Int,
     ) {
         if (playerId != accountId) return
-        notifyUnlocked(unlock(accountId, buildSet { addRoll(roll, rollCount) }))
+        notifyUnlocked(unlock(accountId, buildSet { addRoll(roll, rollCount) }), online = true)
     }
 
     suspend fun onOnlineTurnSaved(game: RemoteGame, accountId: String) {
@@ -100,7 +102,7 @@ class AchievementService(
                 addGameScore(player.currentScore)
                 if (progress.pitFalls >= 2) add(AchievementId.TwoPitFalls)
             }
-            notifyUnlocked(unlock(accountId, eligible))
+            notifyUnlocked(unlock(accountId, eligible), online = true)
         }
     }
 
@@ -123,7 +125,7 @@ class AchievementService(
                     addGameFinish(player.isWinner, progress.personalTurns, progress.hadZeroTurn)
                 }
             }
-            notifyUnlocked(unlock(accountId, eligible))
+            notifyUnlocked(unlock(accountId, eligible), online = true)
         }
     }
 
@@ -147,8 +149,11 @@ class AchievementService(
             } == expectedCount
     }
 
-    fun notifyUnlocked(ids: List<AchievementId>) {
-        ids.forEach { notifications.trySend(it) }
+    fun notifyUnlocked(ids: List<AchievementId>, online: Boolean) {
+        ids.forEach {
+            notifications.trySend(it)
+            analytics.achievementUnlocked(it, online)
+        }
     }
 
     private suspend fun unlock(userId: String, eligible: Set<AchievementId>): List<AchievementId> =

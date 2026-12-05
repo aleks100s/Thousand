@@ -1,5 +1,6 @@
 package com.alextos.thousand.presentation.menu.create_game
 
+import com.alextos.thousand.application.analytics.GameAnalytics
 import com.alextos.thousand.domain.models.PlayerAvatar
 
 import androidx.lifecycle.ViewModel
@@ -32,6 +33,7 @@ class CreateGameViewModel(
     private val storageService: StorageService,
     private val updateUserUseCase: UpdateUserUseCase,
     private val deleteUserUseCase: DeleteUserUseCase,
+    private val analytics: GameAnalytics,
 ) : ViewModel() {
     private val _state = MutableStateFlow(CreateGameState())
     val state: StateFlow<CreateGameState> = _state.asStateFlow()
@@ -201,6 +203,7 @@ class CreateGameViewModel(
                 users = state.selectedUsers,
                 settings = state.gameSettings,
             )
+            analytics.localGameStarted(game, isRematch = false)
             _events.emit(CreateGameEvent.OpenGame(game.id))
         }
     }

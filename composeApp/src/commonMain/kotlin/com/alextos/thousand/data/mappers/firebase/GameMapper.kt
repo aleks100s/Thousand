@@ -90,6 +90,7 @@ internal fun Map<*, *>.toFirebaseGame(key: String?): RemoteGame {
         reaction = get("reaction").toFirebaseUserReaction(),
         onlinePlayerIds = get("onlinePlayerIds").asFirebaseOnlinePlayerIds(),
         finishedAt = finishedAt?.let(Instant::fromEpochMilliseconds),
+        lastGameplayAt = long("lastGameplayAt")?.let(Instant::fromEpochMilliseconds),
         achievementTurn = get("achievementTurn").asFirebaseMap()
             ?.takeIf { currentPlayerIndex >= 0 || (finishedAt != null && it.long("finishedAt") == finishedAt) }
             ?.toAchievementTurn()
@@ -103,6 +104,12 @@ private fun RemoteAchievementTurn.toFirebaseMap(): Map<String, Any> = buildMap {
     put("nextPlayerIndex", nextPlayerIndex)
     put("total", total)
     put("hasCompleteNumbering", hasCompleteNumbering)
+    put("isRematch", isRematch)
+    if (startedAt != null) {
+        put("startedAt", startedAt.toEpochMilliseconds())
+    } else if (number == 0) {
+        put("startedAt", mapOf(".sv" to "timestamp"))
+    }
     if (nextPlayerIndex == -1) put("finishedAt", mapOf(".sv" to "timestamp"))
     playerId?.let { put("playerId", it) }
     if (pitPlayerIds.isNotEmpty()) put("pitPlayerIds", pitPlayerIds.toList())
@@ -116,6 +123,8 @@ private fun Map<*, *>.toAchievementTurn(): RemoteAchievementTurn? {
         hasCompleteNumbering = boolean("hasCompleteNumbering", defaultValue = false),
         playerId = string("playerId"),
         total = int("total") ?: return null,
+        startedAt = long("startedAt")?.let(Instant::fromEpochMilliseconds),
+        isRematch = boolean("isRematch", false),
         pitPlayerIds = get("pitPlayerIds").asFirebaseStringList().toSet(),
     )
 }

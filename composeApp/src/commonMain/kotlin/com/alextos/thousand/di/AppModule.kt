@@ -1,5 +1,7 @@
 package com.alextos.thousand.di
 
+import com.alextos.thousand.application.analytics.GameAnalytics
+import com.alextos.thousand.application.analytics.AnalyticsLogger
 import com.alextos.thousand.application.AppViewModel
 import com.alextos.thousand.data.ThousandDatabase
 import com.alextos.thousand.data.dao.AchievementDao
@@ -86,8 +88,12 @@ fun appModule(
     gamePresenceObserver: GamePresenceObserver,
     nativeAccountService: NativeAccountService,
     multiplayerRepository: MultiplayerRepository,
+    analyticsLogger: AnalyticsLogger?,
 ) = module {
     includes(platformModule)
+
+    if (analyticsLogger != null) single<AnalyticsLogger> { analyticsLogger }
+    single { GameAnalytics(get(), get()) }
 
     single<UserDao> { get<ThousandDatabase>().userDao() }
     single<GameDao> { get<ThousandDatabase>().gameDao() }
@@ -99,12 +105,12 @@ fun appModule(
     single<TurnResultDao> { get<ThousandDatabase>().turnResultDao() }
     single<AchievementDao> { get<ThousandDatabase>().achievementDao() }
     single<AchievementStore> { RoomAchievementStore(get(), get()) }
-    single { AchievementService(get()) }
+    single { AchievementService(get(), get()) }
     single { DiceSkinService(get(), get()) }
     single<KeyValueStorage> { DataStoreKeyValueStorage(get()) }
     single<StorageService> { StorageServiceImpl(get()) }
     single<GameRepository> {
-        GameRepositoryImpl(get(), get(), get(), get(), get(), get(), get(), get(), get(), get())
+        GameRepositoryImpl(get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get())
     }
     single<NativeAccountService> { nativeAccountService }
     single<MultiplayerRepository> { multiplayerRepository }
@@ -155,7 +161,7 @@ fun appModule(
     single { shakeDeviceObserver }
     single { gamePresenceObserver }
     factory { LocalGameServer(get(), get(), get(), get(), get(), get(), get(), get(), get(), get()) }
-    factory { TutorialGameServer(get(), get(), get(), get(), get(), get(), get(), get()) }
+    factory { TutorialGameServer(get(), get(), get(), get(), get(), get(), get(), get(), get()) }
     factory { MakeBotDecisionUseCase() }
     factory { MakeBotReplyUseCase() }
     factory { DetermineAvailableButtonsUseCase() }

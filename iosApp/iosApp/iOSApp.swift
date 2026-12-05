@@ -1,4 +1,5 @@
 import ComposeApp
+import FirebaseAnalytics
 import SwiftUI
 
 @main
@@ -19,7 +20,9 @@ struct iOSApp: App {
             gamePresenceObserver: gamePresenceObserver,
             nativeAccountService: accountService,
             multiplayerRepository: multiplayerRepository,
-            appDeclaration: { _ in }
+            logAnalyticsEvent: { name, parameters in
+                Analytics.logEvent(name, parameters: parameters)
+            }
         )
     }
 

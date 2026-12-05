@@ -18,8 +18,10 @@ data class RemoteGame(
     val onlinePlayerIds: Set<String> = emptySet(),
     val finishedAt: Instant? = null,
     val achievementTurn: RemoteAchievementTurn? = null,
+    val lastGameplayAt: Instant? = null,
 ) {
-    fun startAchievementRound(): RemoteGame = copy(achievementTurn = RemoteAchievementTurn.newRound())
+    fun startAchievementRound(isRematch: Boolean = false): RemoteGame =
+        copy(achievementTurn = RemoteAchievementTurn.newRound().copy(isRematch = isRematch))
 
     fun withCompletedAchievementTurn(turn: Turn, nextPlayerIndex: Int): RemoteGame {
         val previous = achievementTurn
@@ -32,6 +34,8 @@ data class RemoteGame(
                     players[previous.number % players.size].user.id == turn.player.user.id,
                 playerId = turn.player.user.id,
                 total = turn.total,
+                startedAt = previous?.startedAt,
+                isRematch = previous?.isRematch == true,
                 pitPlayerIds = turn.effects.filter { it.effect == Effect.PIT_FALL }
                     .map { it.affectedPlayer.user.id }.toSet(),
             ),

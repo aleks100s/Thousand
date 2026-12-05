@@ -89,7 +89,7 @@ fun MenuRoot() {
                     if (game.isFinished) {
                         navController.navigate(MenuRoute.GameScore(game.id))
                     } else {
-                        navController.navigate(MenuRoute.PlayGame(game.id))
+                        navController.navigate(MenuRoute.PlayGame(game.id, resume = true))
                     }
                 },
                 openGame = { gameId ->

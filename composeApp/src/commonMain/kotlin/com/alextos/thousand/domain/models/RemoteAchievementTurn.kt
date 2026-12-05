@@ -1,5 +1,6 @@
 package com.alextos.thousand.domain.models
 
+import kotlin.time.Instant
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 
@@ -12,6 +13,8 @@ data class RemoteAchievementTurn(
     val playerId: String? = null,
     val total: Int = 0,
     val pitPlayerIds: Set<String> = emptySet(),
+    val startedAt: Instant? = null,
+    val isRematch: Boolean = false,
 ) {
     companion object {
         @OptIn(ExperimentalUuidApi::class)

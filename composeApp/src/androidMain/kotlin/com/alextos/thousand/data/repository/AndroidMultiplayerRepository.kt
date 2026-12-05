@@ -2,6 +2,7 @@ package com.alextos.thousand.data.repository
 
 import android.util.Log
 import com.alextos.thousand.data.mappers.firebase.FirebaseGameMapper
+import com.alextos.thousand.data.mappers.firebase.FirebaseLobbyMapper
 import com.alextos.thousand.data.repository.mappers.toDatabaseMap
 import com.alextos.thousand.data.repository.mappers.toDatabaseUpdateMap
 import com.alextos.thousand.data.repository.mappers.toGame
@@ -71,7 +72,7 @@ class AndroidMultiplayerRepository : MultiplayerRepository {
             FirebaseDatabase.getInstance().reference
                 .child(LOBBIES_NODE)
                 .child(key)
-                .setValue(lobby.toDatabaseMap())
+                .setValue(FirebaseLobbyMapper.creationDictionary(lobby))
                 .addOnCompleteListener { task ->
                     if (task.isSuccessful) {
                         if (continuation.isActive) {

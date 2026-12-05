@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
+import com.alextos.thousand.application.analytics.GameAnalytics
 import com.alextos.thousand.domain.repository.LobbyNotFoundException
 import com.alextos.thousand.domain.repository.MultiplayerRepository
 import com.alextos.thousand.domain.service.NativeAccountService
@@ -21,7 +22,8 @@ import kotlinx.coroutines.launch
 class LobbyViewModel(
     savedStateHandle: SavedStateHandle,
     private val repository: MultiplayerRepository,
-    private val accountService: NativeAccountService
+    private val accountService: NativeAccountService,
+    private val analytics: GameAnalytics,
 ) : ViewModel() {
     private val lobbyId = savedStateHandle.toRoute<MultiplayerRoute.Lobby>().lobbyId
 
@@ -70,7 +72,10 @@ class LobbyViewModel(
                     }
                     lobby.game.isNotEmpty()
                 }
-            startedLobby?.let { _events.send(LobbyEvent.StartGame(it.game)) }
+            startedLobby?.let { lobby ->
+                if (lobby.host == accountService.userId.value) analytics.lobbyGameStarted(lobby)
+                _events.send(LobbyEvent.StartGame(lobby.game))
+            }
         }
     }
 

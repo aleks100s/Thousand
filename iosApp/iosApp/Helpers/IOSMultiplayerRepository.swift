@@ -34,14 +34,15 @@ final class IOSMultiplayerRepository: MultiplayerRepository {
             settings: gameSettings,
             players: [player],
             host: host,
-            game: ""
+            game: "",
+            createdAt: nil
         )
 
         try await databaseOperation("createLobby") {
             try await Database.database().reference()
                 .child(FirebasePath.lobbies)
                 .child(key)
-                .setValue(dictionary(from: lobby))
+                .setValue(swiftDictionary(from: FirebaseLobbyMapper.shared.creationDictionary(from: lobby)))
         }
         return key
     }
@@ -245,8 +246,9 @@ final class IOSMultiplayerRepository: MultiplayerRepository {
             reaction: nil,
             onlinePlayerIds: [],
             finishedAt: nil,
-            achievementTurn: nil
-        ).startAchievementRound()
+            achievementTurn: nil,
+            lastGameplayAt: nil
+        ).startAchievementRound(isRematch: false)
 
         try await databaseOperation("startGame.writeGame") {
             try await Database.database().reference()

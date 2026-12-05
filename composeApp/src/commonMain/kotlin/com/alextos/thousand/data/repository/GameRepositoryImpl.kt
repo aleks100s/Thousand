@@ -2,6 +2,7 @@ package com.alextos.thousand.data.repository
 
 import androidx.room.immediateTransaction
 import androidx.room.useWriterConnection
+import com.alextos.thousand.application.analytics.GameAnalytics
 import com.alextos.thousand.data.ThousandDatabase
 import com.alextos.thousand.data.dao.DiceRollDao
 import com.alextos.thousand.data.dao.DieDao
@@ -14,6 +15,7 @@ import com.alextos.thousand.data.dao.UserDao
 import com.alextos.thousand.data.mappers.room.toEntity
 import com.alextos.thousand.data.mappers.room.toDomain
 import com.alextos.thousand.data.mappers.room.toStorageValue
+import com.alextos.thousand.domain.models.AchievementId
 import com.alextos.thousand.domain.models.Effect
 import com.alextos.thousand.domain.models.Game
 import com.alextos.thousand.domain.models.Turn
@@ -34,6 +36,7 @@ class GameRepositoryImpl(
     private val turnEffectDao: TurnEffectDao,
     private val turnResultDao: TurnResultDao,
     private val achievementService: AchievementService,
+    private val analytics: GameAnalytics,
 ) : GameRepository {
     override fun getAllGames(): Flow<List<Game>> {
         return gameDao.getAllGames().map { games ->
@@ -90,20 +93,23 @@ class GameRepositoryImpl(
     }
 
     override suspend fun saveGame(game: Game) {
-        val unlocked = database.useWriterConnection { transactor ->
+        val (unlocked, turnCount) = database.useWriterConnection { transactor ->
             transactor.immediateTransaction {
                 val justFinished = game.finishedAt != null && gameDao.getFinishedAt(game.id) == null
                 gameDao.upsert(game.toEntity())
                 gameDao.upsert(game.settings.toEntity(gameId = game.id))
                 playerDao.upsert(game.players.map { it.toEntity(gameId = game.id) })
                 if (justFinished) {
-                    achievementService.onLocalGameFinished(game, getAllTurns(game.id))
+                    val turns = getAllTurns(game.id)
+                    achievementService.onLocalGameFinished(game, turns) to turns.size
                 } else {
-                    emptyList()
+                    emptyList<AchievementId>() to null
                 }
             }
         }
-        achievementService.notifyUnlocked(unlocked)
+        achievementService.notifyUnlocked(unlocked, online = false)
+        if (game.finishedAt == null) analytics.recordLocalTurn(game.id)
+        turnCount?.let { analytics.localGameCompleted(game, it) }
     }
 
     override suspend fun getGame(id: Long): Game? {
@@ -176,7 +182,7 @@ class GameRepositoryImpl(
             }
         }
 
-        achievementService.notifyUnlocked(unlocked)
+        achievementService.notifyUnlocked(unlocked, online = false)
         return savedTurn
     }
 

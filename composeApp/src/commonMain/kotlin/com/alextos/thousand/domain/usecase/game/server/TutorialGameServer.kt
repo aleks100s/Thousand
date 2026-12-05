@@ -1,5 +1,6 @@
 package com.alextos.thousand.domain.usecase.game.server
 
+import com.alextos.thousand.application.analytics.GameAnalytics
 import com.alextos.thousand.domain.usecase.game.ApplyDiceRollRestrictionsUseCase
 import com.alextos.thousand.domain.usecase.game.CalculateDiceRollScoreUseCase
 import com.alextos.thousand.domain.usecase.game.DetermineAvailableButtonsUseCase
@@ -32,7 +33,8 @@ class TutorialGameServer(
     private val saveTurn: SaveTurnUseCase,
     private val updateGame: UpdateGameUseCase,
     private val formatTurnEffect: FormatTurnEffectUseCase,
-    private val determineAvailableButtons: DetermineAvailableButtonsUseCase
+    private val determineAvailableButtons: DetermineAvailableButtonsUseCase,
+    private val analytics: GameAnalytics,
 ) : GameServer {
     private val _state = MutableStateFlow(GameState())
     override val state = _state.asStateFlow()
@@ -45,6 +47,7 @@ class TutorialGameServer(
     private var botTurnRunning = false
 
     override suspend fun initGame(game: Game?) {
+        if (game != null) analytics.tutorialBegin()
         tutorialRoll.reset()
         val currentPlayer = findCurrentPlayer(game, null)
         _state.update {
@@ -173,6 +176,7 @@ class TutorialGameServer(
     }
 
     private fun finishGame() {
+        analytics.tutorialComplete()
         _state.update {
             it.copy(
                 rollAbility = RollAbility.UNAVAILABLE,

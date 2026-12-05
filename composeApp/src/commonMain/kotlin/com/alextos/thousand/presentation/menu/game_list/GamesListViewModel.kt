@@ -2,6 +2,7 @@ package com.alextos.thousand.presentation.menu.game_list
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.alextos.thousand.application.analytics.GameAnalytics
 import com.alextos.thousand.domain.usecase.game.crud.CreateRematchUseCase
 import com.alextos.thousand.domain.usecase.game.crud.DeleteGameUseCase
 import com.alextos.thousand.domain.usecase.game.crud.GetAllGamesUseCase
@@ -19,6 +20,7 @@ class GamesListViewModel(
     private val getAllGamesUseCase: GetAllGamesUseCase,
     private val deleteGameUseCase: DeleteGameUseCase,
     private val createRematchUseCase: CreateRematchUseCase,
+    private val analytics: GameAnalytics,
 ) : ViewModel() {
     private val _state = MutableStateFlow(GamesListState())
     val state: StateFlow<GamesListState> = _state.asStateFlow()
@@ -56,6 +58,7 @@ class GamesListViewModel(
     private fun createRematch(gameId: Long) {
         viewModelScope.launch {
             val game = createRematchUseCase(gameId) ?: return@launch
+            analytics.localGameStarted(game, isRematch = true)
             _events.emit(GamesListEvent.OpenGame(game.id))
         }
     }

@@ -1,5 +1,6 @@
 package com.alextos.thousand.presentation.menu.create_game
 
+import com.alextos.thousand.application.analytics.noopGameAnalytics
 import androidx.lifecycle.ViewModelStore
 import com.alextos.thousand.application.AppViewModel
 import com.alextos.thousand.domain.models.*
@@ -32,7 +33,7 @@ class CreateGameViewModelTest {
 
     private fun viewModel(repo: PlayersRepository): CreateGameViewModel = CreateGameViewModel(
         GetAllUsersUseCase(repo), SaveUserUseCase(repo), CreateGameUseCase(repo), GenerateBotNameUseCase(), PlayersStorage(),
-        UpdateUserUseCase(repo), DeleteUserUseCase(repo),
+        UpdateUserUseCase(repo), DeleteUserUseCase(repo), noopGameAnalytics,
     ).also { vm ->
         stores += ViewModelStore().also { it.put("create-game", vm) }
         vm.onAction(CreateGameAction.Initialize)

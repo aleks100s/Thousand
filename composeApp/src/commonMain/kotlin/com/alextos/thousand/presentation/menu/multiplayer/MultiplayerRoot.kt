@@ -68,7 +68,8 @@ fun MultiplayerRoot(
                 openGame = { lobbyId ->
                     navController.navigate(
                         MultiplayerRoute.MultiplayerGame(
-                            lobbyId
+                            gameId = lobbyId,
+                            fromLobby = true,
                         )
                     ) {
                         popUpTo(MultiplayerRoute.Multiplayer)

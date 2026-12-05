@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
+import com.alextos.thousand.application.analytics.GameAnalytics
 import com.alextos.thousand.domain.usecase.game.server.LocalGameServer
 import com.alextos.thousand.domain.usecase.game.server.GameAction
 import com.alextos.thousand.domain.usecase.game.server.GameEvent
@@ -24,7 +25,8 @@ class PlayGameViewModel(
     savedStateHandle: SavedStateHandle,
     private val loadGameUseCase: LoadGameUseCase,
     private val gameServer: LocalGameServer,
-    shakeDeviceObserver: ShakeDeviceObserver
+    shakeDeviceObserver: ShakeDeviceObserver,
+    private val analytics: GameAnalytics,
 ) : ViewModel(), ShakeDeviceObserverDelegate {
     private val route = savedStateHandle.toRoute<MenuRoute.PlayGame>()
 
@@ -93,6 +95,9 @@ class PlayGameViewModel(
                 )
             }
             isShakeEnabled = game?.settings?.isShakeEnabled ?: true
+            if (route.resume && game != null && !game.isFinished()) {
+                analytics.localGameResumed(game)
+            }
             gameServer.initGame(game)
         }
     }
