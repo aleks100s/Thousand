@@ -148,16 +148,17 @@ internal fun MenuContent(
                 }
             },
         ) { children, constraints ->
-            val menuWidth = if (landscape) constraints.maxWidth / 2 else constraints.maxWidth
+            val menuWidth = minOf(constraints.maxWidth, 600.dp.roundToPx())
+            val heroMinHeight = if (landscape) minOf(120.dp.roundToPx(), constraints.maxHeight / 3) else 0
             val menu = children[1].measure(Constraints(
-                minWidth = menuWidth, maxWidth = menuWidth, maxHeight = constraints.maxHeight,
+                minWidth = menuWidth, maxWidth = menuWidth, maxHeight = constraints.maxHeight - heroMinHeight,
             ))
-            val heroWidth = if (landscape) constraints.maxWidth - menuWidth else constraints.maxWidth
-            val heroHeight = if (landscape) constraints.maxHeight else (constraints.maxHeight - menu.height).coerceAtLeast(0)
-            val hero = children[0].measure(Constraints.fixed(heroWidth, heroHeight))
+            val heroHeight = (constraints.maxHeight - menu.height).coerceAtLeast(0)
+            val hero = children[0].measure(Constraints.fixed(menuWidth, heroHeight))
             layout(constraints.maxWidth, constraints.maxHeight) {
-                hero.placeRelative(0, 0)
-                menu.placeRelative(if (landscape) heroWidth else 0, constraints.maxHeight - menu.height)
+                val contentX = (constraints.maxWidth - menuWidth) / 2
+                hero.placeRelative(contentX, 0)
+                menu.placeRelative(contentX, constraints.maxHeight - menu.height)
             }
         }
     }
