@@ -6,7 +6,11 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.BlurredEdgeTreatment
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
@@ -35,6 +39,10 @@ private val floatingDice = listOf(
     FloatingDie(Res.drawable.main_die_5, .84f, .33f, .68f, .15f, 3250, 1900),
 )
 
+private val heroDimFilter = ColorFilter.colorMatrix(
+    ColorMatrix().apply { setToScale(0.8f, 0.8f, 0.8f, 1f) },
+)
+
 /** Decorative artwork only: cached images move in the draw phase, without relayout per frame. */
 @Composable
 internal fun MenuHero(modifier: Modifier, horizontalPadding: Dp) {
@@ -50,11 +58,12 @@ internal fun MenuHero(modifier: Modifier, horizontalPadding: Dp) {
         val transition = if (lifecycleState.isAtLeast(Lifecycle.State.RESUMED)) {
             rememberInfiniteTransition(label = "Floating menu dice")
         } else null
-        Box(Modifier.fillMaxWidth().height(height)) {
+        Box(Modifier.fillMaxWidth().height(height).blur(2.dp, edgeTreatment = BlurredEdgeTreatment.Unbounded)) {
             Image(
                 table, contentDescription = null,
                 modifier = Modifier.align(Alignment.BottomCenter).width(tableWidth).aspectRatio(tableAspectRatio),
                 contentScale = ContentScale.Fit,
+                colorFilter = heroDimFilter,
             )
             floatingDice.forEachIndexed { index, die ->
                 key(die.image) {
@@ -88,6 +97,7 @@ internal fun MenuHero(modifier: Modifier, horizontalPadding: Dp) {
                                 rotationZ = rotation?.value ?: 0f
                             },
                         contentScale = ContentScale.Fit,
+                        colorFilter = heroDimFilter,
                     )
                 }
             }

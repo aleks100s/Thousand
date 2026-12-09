@@ -63,7 +63,7 @@ export function createGameHeader(root: HTMLElement, emit: (event: HeaderEvent) =
   const ticks = document.createElement('div'); ticks.className = 'barrel-ticks';
   const markers = document.createElement('div'); markers.className = 'score-markers';
   track.append(zones, ticks, markers);
-  const goal = document.createElement('span'); goal.className = 'score-goal'; progressRow.append(track, goal); root.append(navigation, progressRow);
+  progressRow.append(track); root.append(navigation, progressRow);
   let shown: HeaderState | null = null, latest: HeaderState | null = null;
   let pending: (() => void) | null = null, animation = 0, animating = false;
   let scoreTransfer: ((progress: number) => void) | undefined;
@@ -178,9 +178,10 @@ export function createGameHeader(root: HTMLElement, emit: (event: HeaderEvent) =
       zones.append(zone);
     }
     for (let i = 0; i <= 20; i++) {
-      const tick = document.createElement('span'); tick.className = `ruler-tick${i % 5 === 0 ? ' major' : ''}`;
+      const major = i % 5 === 0;
+      const tick = document.createElement('span'); tick.className = `ruler-tick${major ? ' major' : ''}`;
       tick.style.left = `${i * 5}%`;
-      if (i % 5 === 0 && i < 20) {
+      if (major) {
         const label = document.createElement('span'); label.textContent = String(Math.round(state.goal * i / 20)); tick.append(label);
       }
       ticks.append(tick);
@@ -190,7 +191,6 @@ export function createGameHeader(root: HTMLElement, emit: (event: HeaderEvent) =
       tick.title = `${boundary} очков — граница бочки`; tick.setAttribute('aria-label', tick.title);
       const label = document.createElement('span'); label.textContent = String(boundary); tick.append(label); ticks.append(tick);
     });
-    goal.textContent = String(state.goal);
     track.setAttribute('aria-label', `Шкала очков от 0 до ${state.goal}`);
     positionMarkers();
 

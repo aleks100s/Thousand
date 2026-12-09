@@ -7,8 +7,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -17,7 +15,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.alextos.thousand.common.Screen
 import com.alextos.thousand.presentation.components.LogoView
 import com.alextos.thousand.application.theme.AppColors
-import com.alextos.thousand.application.theme.AppDimens
 import com.alextos.thousand.application.theme.AppShapes
 import com.alextos.thousand.presentation.components.AppButton
 import com.alextos.thousand.presentation.components.AppButtonStyle
@@ -112,7 +109,6 @@ fun MenuScreen(
     }
 }
 
-/** Measures the menu first so the illustration uses only the remaining space. */
 @Composable
 internal fun MenuContent(
     modifier: Modifier = Modifier,
@@ -120,40 +116,28 @@ internal fun MenuContent(
     onClick: (MenuTileAction) -> Unit = {},
 ) {
     val menuPadding = 16.dp
-    Layout(
-        modifier = modifier.fillMaxSize().safeDrawingPadding(),
-        content = {
-            MenuHero(Modifier.fillMaxSize(), horizontalPadding = menuPadding)
-            Column(
-                Modifier.fillMaxWidth().padding(menuPadding).verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+    Box(modifier.fillMaxSize().safeDrawingPadding()) {
+        MenuHero(
+            modifier = Modifier.align(Alignment.Center).widthIn(max = 600.dp).fillMaxSize(),
+            horizontalPadding = menuPadding,
+        )
+        Column(
+            modifier = Modifier.align(Alignment.BottomCenter)
+                .widthIn(max = 600.dp).fillMaxWidth().padding(menuPadding)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            tiles.filter { it.size == MenuTileSize.Large }.forEach { tile ->
+                MenuPlayButton(tile) { onClick(tile.action) }
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                tiles.filter { it.size == MenuTileSize.Large }.forEach { tile ->
-                    MenuPlayButton(tile) { onClick(tile.action) }
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    tiles.filter { it.size == MenuTileSize.Default }.forEach { tile ->
-                        MenuSectionCard(Modifier.weight(1f).fillMaxHeight(), tile) { onClick(tile.action) }
-                    }
+                tiles.filter { it.size == MenuTileSize.Default }.forEach { tile ->
+                    MenuSectionCard(Modifier.weight(1f).fillMaxHeight(), tile) { onClick(tile.action) }
                 }
             }
-        },
-    ) { children, constraints ->
-        val wideLayout = constraints.maxWidth.toDp() >= AppDimens.WideLayoutMinWidth
-        val menuWidth = minOf(constraints.maxWidth, 600.dp.roundToPx())
-        val heroMinHeight = if (wideLayout) minOf(120.dp.roundToPx(), constraints.maxHeight / 3) else 0
-        val menu = children[1].measure(Constraints(
-            minWidth = menuWidth, maxWidth = menuWidth, maxHeight = constraints.maxHeight - heroMinHeight,
-        ))
-        val heroHeight = (constraints.maxHeight - menu.height).coerceAtLeast(0)
-        val hero = children[0].measure(Constraints.fixed(menuWidth, heroHeight))
-        layout(constraints.maxWidth, constraints.maxHeight) {
-            val contentX = (constraints.maxWidth - menuWidth) / 2
-            hero.placeRelative(contentX, 0)
-            menu.placeRelative(contentX, constraints.maxHeight - menu.height)
         }
     }
 }
