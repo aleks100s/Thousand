@@ -9,6 +9,7 @@ import com.alextos.thousand.domain.repository.LobbyNotFoundException
 import com.alextos.thousand.domain.repository.MultiplayerRepository
 import com.alextos.thousand.domain.service.NativeAccountService
 import com.alextos.thousand.presentation.menu.multiplayer.MultiplayerRoute
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -94,7 +95,13 @@ class LobbyViewModel(
 
     private fun startGame() {
         viewModelScope.launch {
-            repository.startGame(lobbyId)
+            try {
+                repository.startGame(lobbyId)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _state.update { it.copy(error = e.message ?: "Не удалось начать игру") }
+            }
         }
     }
 }

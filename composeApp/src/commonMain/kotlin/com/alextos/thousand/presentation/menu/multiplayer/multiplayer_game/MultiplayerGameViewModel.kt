@@ -272,8 +272,10 @@ class MultiplayerGameViewModel(
     private fun deleteGame() {
         viewModelScope.launch {
             try {
-                _events.emit(MultiplayerGameEvent.GameDeleted)
                 multiplayerRepository.deleteGame(gameId)
+                _events.emit(MultiplayerGameEvent.GameDeleted)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 _state.update {
                     it.copy(error = e.message)

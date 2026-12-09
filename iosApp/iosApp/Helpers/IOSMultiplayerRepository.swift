@@ -10,7 +10,7 @@ import FirebaseAuth
 import FirebaseDatabase
 import Foundation
 
-final class IOSMultiplayerRepository: MultiplayerRepository {
+final class IOSMultiplayerRepository: NativeMultiplayerRepository {
     @discardableResult
     private func databaseOperation<T>(_ operation: String, _ perform: () async throws -> T) async throws -> T {
         do {
@@ -23,7 +23,7 @@ final class IOSMultiplayerRepository: MultiplayerRepository {
         }
     }
 
-    func createLobby(gameSettings: GameSettings, player: ComposeApp.User) async throws -> String {
+    override func createLobby(gameSettings: GameSettings, player: ComposeApp.User) async throws -> String {
         let gameID = LobbyCode.shared.generate()
         let currentUser = Auth.auth().currentUser
         let host = currentUser?.uid ?? ""
@@ -47,7 +47,7 @@ final class IOSMultiplayerRepository: MultiplayerRepository {
         return key
     }
 
-    func joinLobby(id: String, player: ComposeApp.User) async throws -> String {
+    override func joinLobby(id: String, player: ComposeApp.User) async throws -> String {
         guard let currentUser = Auth.auth().currentUser else {
             return ""
         }
@@ -98,7 +98,7 @@ final class IOSMultiplayerRepository: MultiplayerRepository {
         return lobby.key
     }
 
-    func connectToLobby(key: String) -> any Kotlinx_coroutines_coreFlow {
+    override func connectToLobby(key: String) -> any Kotlinx_coroutines_coreFlow {
         let bridge = GameSettingsFlowBridge()
         let reference = Database.database().reference().child(FirebasePath.lobbies).child(key)
 
@@ -124,7 +124,7 @@ final class IOSMultiplayerRepository: MultiplayerRepository {
         })
     }
 
-    func disconnectFromLobby(key: String) async throws {
+    override func disconnectFromLobby(key: String) async throws {
         guard let userId = Auth.auth().currentUser?.uid else {
             return
         }
@@ -168,7 +168,7 @@ final class IOSMultiplayerRepository: MultiplayerRepository {
         }
     }
     
-    func userLobbies() -> any Kotlinx_coroutines_coreFlow {
+    override func userLobbies() -> any Kotlinx_coroutines_coreFlow {
         let bridge = LobbyListFlowBridge()
         let currentUserId = Auth.auth().currentUser?.uid ?? ""
         let reference = Database.database().reference().child(FirebasePath.lobbies)
@@ -201,7 +201,7 @@ final class IOSMultiplayerRepository: MultiplayerRepository {
         return bridge.flow
     }
     
-    func startGame(key: String) async throws {
+    override func startGame(key: String) async throws {
         let lobbyReference = Database.database().reference()
             .child(FirebasePath.lobbies)
             .child(key)
@@ -264,7 +264,7 @@ final class IOSMultiplayerRepository: MultiplayerRepository {
         }
     }
     
-    func userGames() -> any Kotlinx_coroutines_coreFlow {
+    override func userGames() -> any Kotlinx_coroutines_coreFlow {
         let bridge = GameListFlowBridge()
         let currentUserId = Auth.auth().currentUser?.uid ?? ""
         let reference = Database.database().reference().child(FirebasePath.games)
@@ -297,7 +297,7 @@ final class IOSMultiplayerRepository: MultiplayerRepository {
         return bridge.flow
     }
     
-    func observeGame(key: String) -> any Kotlinx_coroutines_coreFlow {
+    override func observeGame(key: String) -> any Kotlinx_coroutines_coreFlow {
         let bridge = GameFlowBridge()
         guard Auth.auth().currentUser != nil else {
             return bridge.flow
@@ -323,7 +323,7 @@ final class IOSMultiplayerRepository: MultiplayerRepository {
         return bridge.flow
     }
     
-    func updateGame(game: RemoteGame) async throws {
+    override func updateGame(game: RemoteGame) async throws {
         try await databaseOperation("updateGame") {
             try await Database.database().reference()
                 .child(FirebasePath.games)
@@ -332,7 +332,7 @@ final class IOSMultiplayerRepository: MultiplayerRepository {
         }
     }
 
-    func updatePlayerDiceSkin(game: RemoteGame, skin: DiceSkin) async throws {
+    override func updatePlayerDiceSkin(game: RemoteGame, skin: DiceSkin) async throws {
         guard let userId = Auth.auth().currentUser?.uid,
               let path = FirebaseGameMapper.shared.diceSkinPath(game: game, userId: userId) else {
             return
@@ -346,7 +346,7 @@ final class IOSMultiplayerRepository: MultiplayerRepository {
         }
     }
 
-    func sendReaction(gameKey: String, reaction: UserReaction) async throws {
+    override func sendReaction(gameKey: String, reaction: UserReaction) async throws {
         try await databaseOperation("sendReaction") {
             try await Database.database().reference()
                 .child(FirebasePath.games)
@@ -356,7 +356,7 @@ final class IOSMultiplayerRepository: MultiplayerRepository {
         }
     }
 
-    func updatePlayerOnlineStatus(gameKey: String, isOnline: Bool) async throws {
+    override func updatePlayerOnlineStatus(gameKey: String, isOnline: Bool) async throws {
         guard let user = Auth.auth().currentUser else {
             return
         }
@@ -371,7 +371,7 @@ final class IOSMultiplayerRepository: MultiplayerRepository {
         }
     }
     
-    func saveGameResult(game: RemoteGame) async throws -> FinishedGameSaveResult? {
+    override func saveGameResult(game: RemoteGame) async throws -> FinishedGameSaveResult? {
         guard game.isFinished() else {
             return nil
         }
@@ -399,13 +399,16 @@ final class IOSMultiplayerRepository: MultiplayerRepository {
         return FinishedGameSaveResult(game: game, newlyFinished: true)
     }
 
-    func deleteGame(key: String) async throws {
-        try await databaseOperation("deleteGame") {
-            try await Database.database().reference()
-                .child(FirebasePath.games)
-                .child(key)
-                .removeValue()
-        }
+    override func deleteGamePlatform(key: String, onComplete: @escaping (String?) -> Void) {
+        Database.database().reference()
+            .child(FirebasePath.games)
+            .child(key)
+            .removeValue { error, _ in
+                if let error {
+                    logFirebaseError("Database.deleteGame", error)
+                }
+                onComplete(error?.localizedDescription)
+            }
     }
 
 }
