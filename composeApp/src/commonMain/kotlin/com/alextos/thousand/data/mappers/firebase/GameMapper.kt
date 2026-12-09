@@ -9,6 +9,9 @@ import kotlin.time.Instant
 object FirebaseGameMapper {
     fun dictionary(from: RemoteGame): Map<String, Any> = from.toFirebaseMap()
 
+    fun creationDictionary(from: RemoteGame): Map<String, Any> =
+        dictionary(from) + ("lobbyCode" to from.lobbyCode)
+
     fun playerUpdates(from: RemoteGame): Map<String, Any> = buildMap {
         // Update score fields without replacing a player's independently written skin.
         from.players.forEach { player ->
@@ -72,6 +75,7 @@ internal fun Map<*, *>.toFirebaseGame(key: String?): RemoteGame {
         players = players,
         host = string("host").orEmpty(),
         key = key.orEmpty(),
+        lobbyCode = string("lobbyCode").orEmpty(),
         currentPlayerIndex = currentPlayerIndex,
         currentTurn = get("currentTurn").asFirebaseMapList().map { roll -> roll.toFirebaseDiceRoll() },
         currentRoll = get("currentRoll").asFirebaseMap()?.toFirebaseDiceRoll(),

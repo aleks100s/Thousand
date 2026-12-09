@@ -247,7 +247,8 @@ final class IOSMultiplayerRepository: NativeMultiplayerRepository {
             onlinePlayerIds: [],
             finishedAt: nil,
             achievementTurn: nil,
-            lastGameplayAt: nil
+            lastGameplayAt: nil,
+            lobbyCode: lobby.id
         ).startAchievementRound(isRematch: false)
 
         try await databaseOperation("startGame.writeGame") {

@@ -193,7 +193,7 @@ class MultiplayerGameViewModel(
         _state.update {
             it.copy(
                 isHost = actualGame.host == accountService.userId.value,
-                gameCode = actualGame.id.toString(),
+                gameCode = actualGame.displayCode,
                 gameState = gameState,
                 gameResultSheet = actualGame.finishedGameResultSheet(),
             )

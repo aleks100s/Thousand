@@ -11,10 +11,10 @@ internal fun DataSnapshot.toGame(): RemoteGame? {
 }
 
 internal fun RemoteGame.toDatabaseMap(): Map<String, Any> =
-    FirebaseGameMapper.dictionary(from = this)
+    FirebaseGameMapper.creationDictionary(from = this)
 
 internal fun RemoteGame.toDatabaseUpdateMap(): Map<String, Any?> =
-    toDatabaseMap()
+    FirebaseGameMapper.dictionary(from = this)
         .filterKeys { key ->
             key != "onlinePlayerIds" && key != "memberIds" && key != "players" && (key != "reaction" || reaction == null)
         }

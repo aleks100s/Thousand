@@ -13,6 +13,22 @@ import kotlin.test.assertTrue
 
 class GameUpdateMapperTest {
     @Test
+    fun lobbyCodeIsStoredAsTextAndOmittedFromProgressUpdates() {
+        val game = RemoteGame(players = emptyList(), host = "host", key = "game", lobbyCode = "A7K2M")
+        val stored = game.toDatabaseMap()
+
+        assertEquals("A7K2M", stored["lobbyCode"])
+        assertEquals("A7K2M", FirebaseGameMapper.game(stored, "game")?.displayCode)
+        assertFalse(game.toDatabaseUpdateMap().containsKey("lobbyCode"))
+    }
+
+    @Test
+    fun oldGamesUseTheirNumericCodeWhenItIsAvailable() {
+        assertEquals("1234", FirebaseGameMapper.game(mapOf("id" to 1234L), "game")?.displayCode)
+        assertEquals("", FirebaseGameMapper.game(mapOf("id" to 0L), "game")?.displayCode)
+    }
+
+    @Test
     fun finishingTheTurnDeletesTheStoredRollInAPartialUpdate() {
         val roll = DiceRoll(dice = listOf(Die(value = DieValue.ONE)), result = 10)
         val game = RemoteGame(players = emptyList(), host = "host", key = "game", currentTurn = listOf(roll), currentRoll = roll)

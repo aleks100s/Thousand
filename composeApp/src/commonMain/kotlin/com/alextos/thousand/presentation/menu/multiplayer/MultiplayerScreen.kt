@@ -112,7 +112,7 @@ fun MultiplayerScreen(
                 LobbyOrGameCard(
                     players = game.players.map { it.user },
                     host = game.host,
-                    code = game.id.toString(),
+                    code = game.displayCode,
                     isFinished = game.isFinished(),
                     onClick = {
                         openGame(game.key)
@@ -169,7 +169,7 @@ fun MultiplayerScreen(
                 LobbyOrGameCard(
                     players = game.players.map { it.user },
                     host = game.host,
-                    code = game.id.toString(),
+                    code = game.displayCode,
                     isFinished = game.isFinished(),
                     onClick = {
                         openGame(game.key)
@@ -236,7 +236,7 @@ private fun LobbyOrGameCard(
 
     Box {
         GameHistoryCard(
-            title = "Игра $code",
+            title = if (code.isBlank()) "Игра" else "Игра $code",
             subtitle = "Хост: $hostName",
             supportingText = "Игроков: ${players.count()}",
             accentColor = if (isFinished == true) {

@@ -258,6 +258,7 @@ class AndroidMultiplayerRepository : MultiplayerRepository {
             players = players,
             host = user.uid,
             key = gameID,
+            lobbyCode = lobby.id,
             currentPlayerIndex = 0,
             rollAbility = RollAbility.REQUIRED,
             buttons = listOf(GameButton.ROLL_THE_DICE),
