@@ -46,6 +46,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntSize
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.alextos.thousand.application.theme.AppDimens
 import com.alextos.thousand.domain.service.DiceSkinService
 import com.alextos.thousand.domain.service.DiceSkinSelection
 import com.alextos.thousand.presentation.components.dice.DiceSceneBounds
@@ -120,7 +121,8 @@ private fun GameField(
     var buttonsHeight by remember { mutableStateOf(0) }
     val density = LocalDensity.current
     val margin = with(density) { 16.dp.toPx() }
-    val headerSize = if (fieldSize.width > fieldSize.height) 100.dp else 122.dp
+    val wideLayout = with(density) { fieldSize.width.toDp() >= AppDimens.WideLayoutMinWidth }
+    val headerSize = if (wideLayout) 100.dp else 122.dp
     val headerHeight = with(density) { headerSize.toPx() }
     val height = fieldSize.height.coerceAtLeast(1).toFloat()
     val width = fieldSize.width.coerceAtLeast(1).toFloat()

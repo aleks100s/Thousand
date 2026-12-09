@@ -78,25 +78,21 @@ internal fun PlayersSelectionView(
     var actionHeightPx by remember { mutableIntStateOf(0) }
     val bottomPadding = with(LocalDensity.current) { actionHeightPx.toDp() }.coerceAtLeast(96.dp) + 16.dp
     BoxWithConstraints(modifier.fillMaxSize()) {
-        val landscape = maxWidth > maxHeight
-        BoxWithConstraints(Modifier.fillMaxSize()) {
-            val compact = maxWidth > maxHeight
-            val columns = if (compact) 4 else 2
-            LazyVerticalGrid(
-                columns = GridCells.Fixed(columns),
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = bottomPadding),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                items(users, key = { it.id }, contentType = { "player" }) { user ->
-                    PlayerSelectionCard(user, user in selectedUsers, compact, isEditing, isBusy,
-                        onClick = { onToggleUser(user) }, onEdit = { onEdit(user) }, onDelete = { onDelete(user) })
-                }
-                if (!isEditing) {
-                    item(key = "add-player", contentType = "add") { AddPlayerCard(false, compact, !isBusy, onAddUser) }
-                    item(key = "add-bot", contentType = "add") { AddPlayerCard(true, compact, !isBusy, onAddBot) }
-                }
+        val wideLayout = maxWidth >= AppDimens.WideLayoutMinWidth
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(if (wideLayout) 4 else 2),
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = bottomPadding),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            items(users, key = { it.id }, contentType = { "player" }) { user ->
+                PlayerSelectionCard(user, user in selectedUsers, wideLayout, isEditing, isBusy,
+                    onClick = { onToggleUser(user) }, onEdit = { onEdit(user) }, onDelete = { onDelete(user) })
+            }
+            if (!isEditing) {
+                item(key = "add-player", contentType = "add") { AddPlayerCard(false, wideLayout, !isBusy, onAddUser) }
+                item(key = "add-bot", contentType = "add") { AddPlayerCard(true, wideLayout, !isBusy, onAddBot) }
             }
         }
         Column(
@@ -107,7 +103,7 @@ internal fun PlayersSelectionView(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             error?.let { Text(it, color = AppColors.Danger, style = MaterialTheme.typography.bodySmall) }
-            AppButton(Modifier.widthIn(max = if (landscape) 400.dp else Dp.Infinity).fillMaxWidth().heightIn(min = 56.dp), enabled = !isBusy && (isEditing || selectedUsers.size >= 2), onClick = onContinue) {
+            AppButton(Modifier.widthIn(max = if (wideLayout) 400.dp else Dp.Infinity).fillMaxWidth().heightIn(min = 56.dp), enabled = !isBusy && (isEditing || selectedUsers.size >= 2), onClick = onContinue) {
                 Text(if (isEditing) "Готово" else "Далее", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             }
         }

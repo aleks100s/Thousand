@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
+import com.alextos.thousand.application.theme.AppDimens
 import org.jetbrains.compose.resources.painterResource
 import thousand.composeapp.generated.resources.Res
 import thousand.composeapp.generated.resources.nav_back
@@ -30,11 +31,11 @@ fun Screen(
     actions: @Composable (Color) -> @Composable RowScope.() -> Unit = { {} },
     bannerView: @Composable (() -> Unit)? = null,
     constrainListWidth: Boolean = false,
-    hideNavigationInLandscape: Boolean = false,
+    hideNavigationOnWideLayout: Boolean = false,
     content: @Composable (Modifier) -> Unit,
 ) {
     BoxWithConstraints(modifier.fillMaxSize()) {
-        val showNavigation = !hideNavigationInLandscape || maxWidth <= maxHeight
+        val wideLayout = maxWidth >= AppDimens.WideLayoutMinWidth
         Scaffold(
             modifier = Modifier.fillMaxSize(),
             contentWindowInsets = ScaffoldDefaults.contentWindowInsets.only(
@@ -43,7 +44,9 @@ fun Screen(
             containerColor = Color.Transparent,
             contentColor = MaterialTheme.colorScheme.onBackground,
             topBar = {
-                if (showNavigation) AppNavigationBar(title, titleView, goBack, backButtonIcon, actions)
+                if (!hideNavigationOnWideLayout || !wideLayout) {
+                    AppNavigationBar(title, titleView, goBack, backButtonIcon, actions, compact = wideLayout)
+                }
             },
             floatingActionButton = floatingActionButton,
             snackbarHost = snackbarHost,

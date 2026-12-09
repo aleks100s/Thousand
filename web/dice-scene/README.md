@@ -17,18 +17,19 @@ The score appears below the dice after settling. Dice, spacing and score form a
 single block centered between the header and the bottom of the viewport. Rounded
 mesh vertices determine its visible bounds; decorative glow does not shift it.
 Resizing repositions the block without replaying the roll. Text uses textContent.
-Landscape uses a single row for all dice, with a larger size limit and a projected
-volume fit that reserves space for the score and prompt. Portrait uses up to two rows.
-Both orientations size dice using five slots (five columns or a three-by-two grid).
+From a viewport width of 600 CSS pixels, the scene uses a single row for all dice,
+with a larger size limit and a projected volume fit that reserves space for the
+score and prompt. Narrower viewports use up to two rows. Both layouts size dice
+using five slots (five columns or a three-by-two grid).
 Rerolls remove slots and recenter the remaining dice without enlarging them.
-In landscape the upper-left history height does not constrain the central row;
+In the wide layout the upper-left history height does not constrain the central row;
 rerolls with fewer dice retain their size even as the history grows.
 Kotlin supplies "ход противника" as promptText during another player's turn;
 changing this label does not replay the roll.
 
 The optional header contains immutable saved player scores, the active player ID,
 the game goal and enabled barrel boundaries. The header sits above the table
-(122px in portrait, 100px in landscape);
+(122px below 600px of viewport width, 100px from 600px);
 native normalized overlay bounds are converted to table coordinates. One player is shown at a time; swipe the player row or use the arrows to browse players in order. The active player is selected when the turn changes.
 Player selection events retain native player actions, online state, bolts and reactions.
 One score track shows each player's color and initial. Markers sharing a position
@@ -40,7 +41,7 @@ received during the animation replace the pending command.
 Backgrounding or reduced-motion preference skips the animation. The native host
 blocks actions during it and falls back after a bounded timeout.
 An empty promptText hides the decision prompt during tutorials; the opponent
-turn label is still shown. The landscape layout reserves less text space then.
+turn label is still shown. The wide layout reserves less text space then.
 Events ready/rollStarted/rollFinished/error go to DiceNative on
 Android and webkit.messageHandlers.diceScene on iOS. In a browser they are exposed
 as `diceSceneEvent` CustomEvents. New IDs replace previous animations; resizing

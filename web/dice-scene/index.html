@@ -45,7 +45,7 @@
     .score-goal{font-size:14px;color:var(--app-text-secondary);font-weight:600}
     .barrel-tick{position:absolute;top:-2px;width:2px;height:12px;background:rgba(var(--app-text-secondary-rgb),.8);transform:translateX(-50%)}
     .barrel-tick span{position:absolute;top:13px;left:50%;transform:translateX(-50%);font-size:8px;line-height:10px;color:var(--app-text-secondary)}
-    @media (orientation:landscape){
+    @media (min-width:600px){
       #game-header{height:100px}
       .has-header #table-scene{top:100px}
       .players-list{--player-avatar-size:var(--app-badge-compact);min-height:47px;padding:6px 16px 2px}
@@ -103,7 +103,7 @@
     .barrel-tick span{display:none}
     #roll-result,#table-empty{color:#402919;text-shadow:0 1px 2px #fff6}
     #roll-prompt{color:#593d29}
-    @media (orientation:landscape){
+    @media (min-width:600px){
       #game-header{height:100px;padding:3px 12px}
       .player-navigation{height:58px}
       .players-list{min-height:0;padding:0}

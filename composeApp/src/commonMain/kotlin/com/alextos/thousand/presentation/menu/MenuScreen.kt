@@ -17,6 +17,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.alextos.thousand.common.Screen
 import com.alextos.thousand.presentation.components.LogoView
 import com.alextos.thousand.application.theme.AppColors
+import com.alextos.thousand.application.theme.AppDimens
 import com.alextos.thousand.application.theme.AppShapes
 import com.alextos.thousand.presentation.components.AppButton
 import com.alextos.thousand.presentation.components.AppButtonStyle
@@ -51,20 +52,16 @@ fun MenuScreen(
         }
     }
 
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        val landscape = maxWidth > maxHeight
-        Screen(Modifier, titleView = { LogoView() }, hideNavigationInLandscape = true) { modifier ->
-            MenuContent(
-                modifier = modifier.consumeWindowInsets(WindowInsets.statusBars),
-                tiles = state.tiles,
-                isLandscape = landscape,
-            ) { action ->
-                when (action) {
-                    MenuTileAction.Tutorial, MenuTileAction.Rules, MenuTileAction.PlayerProfile -> openTile(action)
-                    MenuTileAction.Multiplayer, MenuTileAction.LocalGame -> {
-                        if (state.isFirstLaunch) pendingFirstLaunchDestination = action
-                        else openTile(action)
-                    }
+    Screen(Modifier, titleView = { LogoView() }, hideNavigationOnWideLayout = true) { modifier ->
+        MenuContent(
+            modifier = modifier.consumeWindowInsets(WindowInsets.statusBars),
+            tiles = state.tiles,
+        ) { action ->
+            when (action) {
+                MenuTileAction.Tutorial, MenuTileAction.Rules, MenuTileAction.PlayerProfile -> openTile(action)
+                MenuTileAction.Multiplayer, MenuTileAction.LocalGame -> {
+                    if (state.isFirstLaunch) pendingFirstLaunchDestination = action
+                    else openTile(action)
                 }
             }
         }
@@ -120,46 +117,43 @@ fun MenuScreen(
 internal fun MenuContent(
     modifier: Modifier = Modifier,
     tiles: List<MenuTile> = MenuState().tiles,
-    isLandscape: Boolean? = null,
     onClick: (MenuTileAction) -> Unit = {},
 ) {
     val menuPadding = 16.dp
-    BoxWithConstraints(modifier.fillMaxSize().safeDrawingPadding()) {
-        val landscape = isLandscape ?: (maxWidth > maxHeight)
-        Layout(
-            modifier = Modifier.fillMaxSize(),
-            content = {
-                MenuHero(Modifier.fillMaxSize(), horizontalPadding = menuPadding)
-                Column(
-                    Modifier.fillMaxWidth().padding(menuPadding).verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+    Layout(
+        modifier = modifier.fillMaxSize().safeDrawingPadding(),
+        content = {
+            MenuHero(Modifier.fillMaxSize(), horizontalPadding = menuPadding)
+            Column(
+                Modifier.fillMaxWidth().padding(menuPadding).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                tiles.filter { it.size == MenuTileSize.Large }.forEach { tile ->
+                    MenuPlayButton(tile) { onClick(tile.action) }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    tiles.filter { it.size == MenuTileSize.Large }.forEach { tile ->
-                        MenuPlayButton(tile) { onClick(tile.action) }
-                    }
-                    Row(
-                        modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        tiles.filter { it.size == MenuTileSize.Default }.forEach { tile ->
-                            MenuSectionCard(Modifier.weight(1f).fillMaxHeight(), tile) { onClick(tile.action) }
-                        }
+                    tiles.filter { it.size == MenuTileSize.Default }.forEach { tile ->
+                        MenuSectionCard(Modifier.weight(1f).fillMaxHeight(), tile) { onClick(tile.action) }
                     }
                 }
-            },
-        ) { children, constraints ->
-            val menuWidth = minOf(constraints.maxWidth, 600.dp.roundToPx())
-            val heroMinHeight = if (landscape) minOf(120.dp.roundToPx(), constraints.maxHeight / 3) else 0
-            val menu = children[1].measure(Constraints(
-                minWidth = menuWidth, maxWidth = menuWidth, maxHeight = constraints.maxHeight - heroMinHeight,
-            ))
-            val heroHeight = (constraints.maxHeight - menu.height).coerceAtLeast(0)
-            val hero = children[0].measure(Constraints.fixed(menuWidth, heroHeight))
-            layout(constraints.maxWidth, constraints.maxHeight) {
-                val contentX = (constraints.maxWidth - menuWidth) / 2
-                hero.placeRelative(contentX, 0)
-                menu.placeRelative(contentX, constraints.maxHeight - menu.height)
             }
+        },
+    ) { children, constraints ->
+        val wideLayout = constraints.maxWidth.toDp() >= AppDimens.WideLayoutMinWidth
+        val menuWidth = minOf(constraints.maxWidth, 600.dp.roundToPx())
+        val heroMinHeight = if (wideLayout) minOf(120.dp.roundToPx(), constraints.maxHeight / 3) else 0
+        val menu = children[1].measure(Constraints(
+            minWidth = menuWidth, maxWidth = menuWidth, maxHeight = constraints.maxHeight - heroMinHeight,
+        ))
+        val heroHeight = (constraints.maxHeight - menu.height).coerceAtLeast(0)
+        val hero = children[0].measure(Constraints.fixed(menuWidth, heroHeight))
+        layout(constraints.maxWidth, constraints.maxHeight) {
+            val contentX = (constraints.maxWidth - menuWidth) / 2
+            hero.placeRelative(contentX, 0)
+            menu.placeRelative(contentX, constraints.maxHeight - menu.height)
         }
     }
 }

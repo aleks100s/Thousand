@@ -144,7 +144,7 @@ fun MultiplayerGameScreen(
     }
 
     Screen(
-        hideNavigationInLandscape = true,
+        hideNavigationOnWideLayout = true,
         modifier = Modifier,
         title = state.gameState.gameNavigationTitle,
         goBack = ::leaveGame,

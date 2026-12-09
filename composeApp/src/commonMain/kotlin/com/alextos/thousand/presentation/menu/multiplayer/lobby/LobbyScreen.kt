@@ -13,10 +13,10 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.IconButton
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import com.alextos.thousand.application.theme.AppColors
+import com.alextos.thousand.application.theme.AppDimens
 import com.alextos.thousand.presentation.components.appPanel
 import thousand.composeapp.generated.resources.player_crown
 import androidx.compose.foundation.background
@@ -140,10 +140,10 @@ internal fun LobbyContent(state: LobbyState, goBack: () -> Unit, onAction: (Lobb
         },
     ) { modifier ->
         BoxWithConstraints(modifier.fillMaxSize()) {
-            val landscape = maxWidth > maxHeight
+            val wideLayout = maxWidth >= AppDimens.WideLayoutMinWidth
             Column(
                 Modifier.align(Alignment.TopCenter)
-                    .widthIn(max = if (landscape) 600.dp else Dp.Infinity)
+                    .widthIn(max = 600.dp)
                     .fillMaxSize().navigationBarsPadding().padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -198,7 +198,7 @@ internal fun LobbyContent(state: LobbyState, goBack: () -> Unit, onAction: (Lobb
                         }
                     }
                 }
-                if (landscape) {
+                if (wideLayout) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         LobbyShareButton(Modifier.weight(1f), state.lobbyId, shareText)
                         LobbyStartButton(Modifier.weight(1f), state, onAction)

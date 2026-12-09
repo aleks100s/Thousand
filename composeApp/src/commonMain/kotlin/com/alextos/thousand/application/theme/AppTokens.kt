@@ -43,6 +43,8 @@ object AppColors {
 }
 
 object AppDimens {
+    // Keep in sync with the dice scene's viewport width breakpoint.
+    internal val WideLayoutMinWidth = 600.dp
     val PanelRadius = 16.dp
     val RowRadius = 12.dp
     val InsetRadius = 8.dp

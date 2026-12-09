@@ -583,38 +583,38 @@ try {
       });
       return;
     }
-    const landscape = canvas.clientWidth > canvas.clientHeight;
-    const left = landscape ? Math.max(.16, config.bounds.left) : config.bounds.left;
-    const right = landscape ? Math.min(.84, config.bounds.right) : config.bounds.right;
+    const wideLayout = window.matchMedia('(min-width: 600px)').matches;
+    const left = wideLayout ? Math.max(.16, config.bounds.left) : config.bounds.left;
+    const right = wideLayout ? Math.min(.84, config.bounds.right) : config.bounds.right;
     // Native overlays may leave almost no top inset. Keep the dice below the
     // curved head of the table, where its full width is available.
-    // History occupies the upper-left corner, not the entire landscape row.
+    // History stays in the upper-left corner of the wide layout.
     // Its growing height must not shrink dice on every subsequent reroll.
-    const top = landscape ? Math.max(.08, 28 / Math.max(canvas.clientHeight, 1)) : Math.max(config.bounds.top, Math.min(.23, config.bounds.bottom - .20));
-    const resultSpace = landscape
+    const top = wideLayout ? Math.max(.08, 28 / Math.max(canvas.clientHeight, 1)) : Math.max(config.bounds.top, Math.min(.23, config.bounds.bottom - .20));
+    const resultSpace = wideLayout
       ? (config.promptText === '' ? 42 : 60) / Math.max(canvas.clientHeight, 1)
       : Math.min(88 / Math.max(canvas.clientHeight, 1), (config.bounds.bottom - top) * .3);
     const bottom = config.bounds.bottom - resultSpace;
     const width = Math.max(.01, right - left), height = Math.max(.01, bottom - top);
     // Size and spacing always use a full five-dice layout. A reroll only
     // removes slots; fewer dice must never cause the remaining dice to zoom in.
-    const columns = landscape ? 5 : 3;
-    const sizingRows = landscape ? 1 : 2;
+    const columns = wideLayout ? 5 : 3;
+    const sizingRows = wideLayout ? 1 : 2;
     const rows = Math.ceil(dice.length / Math.max(columns, 1));
     const cx = (left + right) / 2, cy = (top + bottom) / 2;
     const worldWidth = worldPoint(right, cy).distanceTo(worldPoint(left, cy));
     const worldHeight = worldPoint(cx, bottom).distanceTo(worldPoint(cx, top));
-    scale = Math.min(landscape ? 1.8 : 1.15, worldWidth / columns / 1.7, worldHeight / sizingRows / (landscape ? 1.35 : 2.1));
+    scale = Math.min(wideLayout ? 1.8 : 1.15, worldWidth / columns / 1.7, worldHeight / sizingRows / (wideLayout ? 1.35 : 2.1));
     targets = dice.map((_, i) => {
       const row = Math.floor(i / columns);
       const inRow = Math.min(columns, dice.length - row * columns);
       const x = cx + ((i % columns) - (inRow - 1) / 2) * width / columns * .82;
-      const y = cy + (landscape ? height * .22 : 0) + (row - (rows - 1) / 2) * height / Math.max(rows, 1) * .9;
+      const y = cy + (wideLayout ? height * .22 : 0) + (row - (rows - 1) / 2) * height / Math.max(rows, 1) * .9;
       const point = worldPoint(x, y);
       point.y = scale * .51;
       return point;
     });
-    if (landscape && targets.length) {
+    if (wideLayout && targets.length) {
       // Fit the projected cube volume, including its halo, rather than just the
       // table footprint. A single die must leave the same room for the score.
       const projectedRange = () => {
