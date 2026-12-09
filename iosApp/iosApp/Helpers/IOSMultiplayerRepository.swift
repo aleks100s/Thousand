@@ -207,7 +207,13 @@ final class IOSMultiplayerRepository: NativeMultiplayerRepository {
             .child(key)
 
         let snapshot = try await databaseOperation("startGame.readLobby") {
-            try await lobbyReference.getData()
+            try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<DataSnapshot, Error>) in
+                lobbyReference.observeSingleEvent(of: .value, with: { snapshot in
+                    continuation.resume(returning: snapshot)
+                }, withCancel: { error in
+                    continuation.resume(throwing: error)
+                })
+            }
         }
         guard let lobby = lobby(from: snapshot.value, key: key) else {
             let error = NSError(
