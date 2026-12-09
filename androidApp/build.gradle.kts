@@ -7,7 +7,11 @@ plugins {
 
 android {
     namespace = "com.alextos.thousand"
-    compileSdk = libs.versions.android.compileSdk.get().toInt()
+    compileSdk {
+        version = release(libs.versions.android.compileSdk.get().toInt()) {
+            minorApiLevel = 1
+        }
+    }
 
     defaultConfig {
         applicationId = "com.alextos.thousand"
