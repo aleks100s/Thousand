@@ -8,11 +8,11 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.alextos.thousand.common.Screen
 import com.alextos.thousand.presentation.components.LogoView
 import com.alextos.thousand.application.theme.AppColors
 import com.alextos.thousand.application.theme.AppShapes
@@ -49,17 +49,12 @@ fun MenuScreen(
         }
     }
 
-    Screen(Modifier, titleView = { LogoView() }, hideNavigationOnWideLayout = true) { modifier ->
-        MenuContent(
-            modifier = modifier.consumeWindowInsets(WindowInsets.statusBars),
-            tiles = state.tiles,
-        ) { action ->
-            when (action) {
-                MenuTileAction.Tutorial, MenuTileAction.Rules, MenuTileAction.PlayerProfile -> openTile(action)
-                MenuTileAction.Multiplayer, MenuTileAction.LocalGame -> {
-                    if (state.isFirstLaunch) pendingFirstLaunchDestination = action
-                    else openTile(action)
-                }
+    MenuContent(tiles = state.tiles) { action ->
+        when (action) {
+            MenuTileAction.Tutorial, MenuTileAction.Rules, MenuTileAction.PlayerProfile -> openTile(action)
+            MenuTileAction.Multiplayer, MenuTileAction.LocalGame -> {
+                if (state.isFirstLaunch) pendingFirstLaunchDestination = action
+                else openTile(action)
             }
         }
     }
@@ -122,20 +117,29 @@ internal fun MenuContent(
             horizontalPadding = menuPadding,
         )
         Column(
-            modifier = Modifier.align(Alignment.BottomCenter)
-                .widthIn(max = 600.dp).fillMaxWidth().padding(menuPadding)
-                .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.align(Alignment.TopCenter)
+                .widthIn(max = 600.dp).fillMaxSize()
+                .padding(start = menuPadding, end = menuPadding, bottom = menuPadding),
         ) {
-            tiles.filter { it.size == MenuTileSize.Large }.forEach { tile ->
-                MenuPlayButton(tile) { onClick(tile.action) }
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            LogoView(
+                modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+                contentScale = ContentScale.FillWidth,
+            )
+            Spacer(Modifier.weight(1f))
+            Column(
+                modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                tiles.filter { it.size == MenuTileSize.Default }.forEach { tile ->
-                    MenuSectionCard(Modifier.weight(1f).fillMaxHeight(), tile) { onClick(tile.action) }
+                tiles.filter { it.size == MenuTileSize.Large }.forEach { tile ->
+                    MenuPlayButton(tile) { onClick(tile.action) }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    tiles.filter { it.size == MenuTileSize.Default }.forEach { tile ->
+                        MenuSectionCard(Modifier.weight(1f).fillMaxHeight(), tile) { onClick(tile.action) }
+                    }
                 }
             }
         }
