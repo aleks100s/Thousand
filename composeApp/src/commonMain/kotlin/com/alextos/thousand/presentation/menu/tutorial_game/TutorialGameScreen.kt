@@ -8,9 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -22,13 +20,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.alextos.thousand.common.Screen
-import com.alextos.thousand.presentation.components.gameNavigationTitle
+import com.alextos.thousand.presentation.components.GameStandingsDialog
 import com.alextos.thousand.presentation.components.GameView
 import com.alextos.thousand.presentation.menu.game_rules.GameRulesContent
+import com.alextos.thousand.presentation.menu.play_game.components.GameSettingsSheet
 import org.koin.compose.viewmodel.koinViewModel
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TutorialGameScreen(
     onGoBack: () -> Unit,
@@ -37,6 +35,8 @@ fun TutorialGameScreen(
     val viewModel: TutorialGameViewModel = koinViewModel()
     val state by viewModel.state.collectAsStateWithLifecycle()
     var isRulesSheetVisible by remember { mutableStateOf(false) }
+    var isSettingsSheetVisible by remember { mutableStateOf(false) }
+    var isScoreVisible by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         viewModel.onAction(TutorialGameAction.Initialize)
@@ -69,39 +69,18 @@ fun TutorialGameScreen(
         }
     }
 
-    Screen(
-        hideNavigationOnWideLayout = true,
+    val game = state.gameState.game
+    GameView(
         modifier = Modifier,
-        title = state.gameState.gameNavigationTitle,
-        goBack = onGoBack,
-        actions = { actionColor ->
-            {
-                TextButton(
-                    onClick = {
-                        isRulesSheetVisible = true
-                    },
-                ) {
-                    Text("Правила", color = actionColor)
-                }
-            }
-        },
-    ) { modifier ->
-        Column(
-            modifier = modifier.fillMaxSize(),
-        ) {
-            GameView(
-                modifier = Modifier.fillMaxSize(),
-                isManualInputEnabled = false,
-                state = state.gameState,
-                onAction = { action ->
-                    viewModel.onAction(TutorialGameAction.SendGameAction(action))
-                },
-                onFinishGame = {
-                    onFinish()
-                },
-            )
-        }
-    }
+        isManualInputEnabled = false,
+        state = state.gameState,
+        onAction = { action -> viewModel.onAction(TutorialGameAction.SendGameAction(action)) },
+        onFinishGame = onFinish,
+        onRules = { isRulesSheetVisible = true },
+        onSettings = game?.let { { isSettingsSheetVisible = true } },
+        onScore = game?.let { { isScoreVisible = true } },
+        onExit = onGoBack,
+    )
 
     if (isRulesSheetVisible) {
         ModalBottomSheet(
@@ -112,5 +91,18 @@ fun TutorialGameScreen(
         ) {
             GameRulesContent(modifier = Modifier.fillMaxSize())
         }
+    }
+
+    if (game != null && isSettingsSheetVisible) {
+        ModalBottomSheet(
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            onDismissRequest = { isSettingsSheetVisible = false },
+        ) {
+            GameSettingsSheet(settings = game.settings)
+        }
+    }
+
+    if (game != null && isScoreVisible) {
+        GameStandingsDialog(game.players, onDismissRequest = { isScoreVisible = false })
     }
 }

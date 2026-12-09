@@ -3,8 +3,6 @@ package com.alextos.thousand.presentation.menu.multiplayer.multiplayer_game
 import com.alextos.thousand.domain.usecase.game.server.GameAction
 
 sealed interface MultiplayerGameAction {
-    data object DeleteGame :
-        MultiplayerGameAction
     data object Rematch :
         MultiplayerGameAction
     data object DismissGameResultSheet :

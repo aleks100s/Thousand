@@ -1,7 +1,6 @@
 import './design-tokens.css';
 import './font.css';
 import { designColors } from './design-tokens';
-import appBackground from '../../../composeApp/src/commonMain/composeResources/drawable/app_background.jpg?inline';
 import woodGrain from '../../../composeApp/src/commonMain/composeResources/drawable/wood_dice_grain.jpg?inline';
 import winterFrost from '../../../composeApp/src/commonMain/composeResources/drawable/winter_dice_frost.jpg?inline';
 import fireFlames from '../../../composeApp/src/commonMain/composeResources/drawable/fire_dice_flames.jpg?inline';
@@ -87,13 +86,13 @@ const diceColors = {
 };
 const toyFaceColors = ['#f87171', '#ffd359', '#6ad49f', '#63c8f4', '#b38cf0', '#ff9dc4'];
 type DiceSkin = keyof typeof diceColors;
-type Configuration = { request: Request | null; bounds: Bounds; background: string; active: boolean; soundEnabled?: boolean; promptText?: string; isOpponentTurn?: boolean; header?: HeaderState | null; idleText?: string; messages?: SceneMessage[]; advice?: string | null; turnScore?: number; skin?: DiceSkin; isPreview?: boolean };
+type Configuration = { request: Request | null; bounds: Bounds; background: string; active: boolean; soundEnabled?: boolean; promptText?: string; isOpponentTurn?: boolean; header?: HeaderState | null; idleText?: string; messages?: SceneMessage[]; advice?: string | null; turnScore?: number; skin?: DiceSkin; isPreview?: boolean; safeTopInset?: number; notificationsRightInset?: number };
 type NativeWindow = Window & {
   DiceNative?: { postMessage(message: string): void };
   webkit?: { messageHandlers?: { diceScene?: { postMessage(message: string): void } } };
   DiceScene?: { receive(message: string): void };
 };
-document.body.style.backgroundImage = `url(${appBackground})`;
+document.body.style.backgroundImage = `url(${woodGrain})`;
 const native = window as NativeWindow;
 const send = (type: string, presentationId?: string, extra: object = {}) => {
   const message = JSON.stringify({ type, presentationId, ...extra });
@@ -111,6 +110,7 @@ let startedAt: number | null = null;
 let complete = true;
 let failed = false;
 const canvas = document.querySelector('canvas')!;
+const tableScene = document.querySelector<HTMLElement>('#table-scene')!;
 const result = document.querySelector<HTMLElement>('#roll-result')!;
 const score = document.querySelector<HTMLElement>('#roll-score')!;
 const prompt = document.querySelector<HTMLElement>('#roll-prompt')!;
@@ -120,7 +120,11 @@ const header = createGameHeader(document.querySelector<HTMLElement>('#game-heade
 const notifications = createNotifications(event => send(event.type, undefined, event));
 let notificationConfig = config;
 function updateNotifications() {
-  notifications.update(notificationConfig.messages ?? [], notificationConfig.advice ?? null, notificationConfig.active && !document.hidden, notificationConfig.bounds.bottom);
+  notifications.update(
+    notificationConfig.messages ?? [], notificationConfig.advice ?? null,
+    notificationConfig.active && !document.hidden, notificationConfig.bounds.bottom,
+    notificationConfig.notificationsRightInset ?? 16,
+  );
 }
 
 try {
@@ -145,7 +149,14 @@ try {
   light.shadow.bias = -.0002;
   light.shadow.radius = 4;
   scene.add(light);
-  const tableMaterial = createWoodMaterial(renderer, () => render());
+  const tableMaterial = createWoodMaterial(renderer, () => {
+    if (failed) return;
+    render();
+    send('ready');
+  }, () => {
+    failed = true;
+    send('error', currentId);
+  });
   const table = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), tableMaterial);
   table.rotation.x = -Math.PI / 2;
   table.receiveShadow = true;
@@ -550,10 +561,28 @@ try {
   let previewLaunch: THREE.Vector3 | null = null;
   const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
   const ray = new THREE.Raycaster();
+  let canvasWidth = 0, canvasHeight = 1, tableTop = 0, tableHeight = 1;
+
+  function updateViewport() {
+    const width = Math.max(canvas.clientWidth, 1), height = Math.max(canvas.clientHeight, 1);
+    const top = tableScene.offsetTop, playingHeight = Math.max(tableScene.clientHeight, 1);
+    if (width === canvasWidth && height === canvasHeight && top === tableTop && playingHeight === tableHeight) return;
+    if (width !== canvasWidth || height !== canvasHeight) renderer.setSize(width, height, false);
+    canvasWidth = width; canvasHeight = height; tableTop = top; tableHeight = playingHeight;
+    // Extend the camera above the playing area without changing the dice projection within it.
+    camera.setViewOffset(canvasWidth, tableHeight, 0, -tableTop, canvasWidth, canvasHeight);
+  }
+
   function worldPoint(x: number, y: number): THREE.Vector3 {
-    ray.setFromCamera(new THREE.Vector2(x * 2 - 1, 1 - y * 2), camera);
+    const viewportY = (tableTop + y * tableHeight) / canvasHeight;
+    ray.setFromCamera(new THREE.Vector2(x * 2 - 1, 1 - viewportY * 2), camera);
     return ray.ray.intersectPlane(plane, new THREE.Vector3()) ?? new THREE.Vector3();
   }
+
+  function projectedTableY(y: number) {
+    return ((1 - y) * canvasHeight / 2 - tableTop) / tableHeight;
+  }
+
   function settledRange() {
     let min = Infinity, max = -Infinity;
     const point = new THREE.Vector3();
@@ -563,7 +592,7 @@ try {
       const rotation = orientationFor(config.request!.values[index]);
       for (const vertex of silhouetteVertices) {
         point.copy(vertex).applyQuaternion(rotation).multiplyScalar(size).add(target).project(camera);
-        const screenY = (1 - point.y) / 2;
+        const screenY = projectedTableY(point.y);
         min = Math.min(min, screenY);
         max = Math.max(max, screenY);
       }
@@ -590,10 +619,10 @@ try {
     // curved head of the table, where its full width is available.
     // History stays in the upper-left corner of the wide layout.
     // Its growing height must not shrink dice on every subsequent reroll.
-    const top = wideLayout ? Math.max(.08, 28 / Math.max(canvas.clientHeight, 1)) : Math.max(config.bounds.top, Math.min(.23, config.bounds.bottom - .20));
+    const top = wideLayout ? Math.max(.08, 28 / tableHeight) : Math.max(config.bounds.top, Math.min(.23, config.bounds.bottom - .20));
     const resultSpace = wideLayout
-      ? (config.promptText === '' ? 42 : 60) / Math.max(canvas.clientHeight, 1)
-      : Math.min(88 / Math.max(canvas.clientHeight, 1), (config.bounds.bottom - top) * .3);
+      ? (config.promptText === '' ? 42 : 60) / tableHeight
+      : Math.min(88 / tableHeight, (config.bounds.bottom - top) * .3);
     const bottom = config.bounds.bottom - resultSpace;
     const width = Math.max(.01, right - left), height = Math.max(.01, bottom - top);
     // Size and spacing always use a full five-dice layout. A reroll only
@@ -622,7 +651,7 @@ try {
         targets.forEach(target => {
           for (const x of [-.6, .6]) for (const y of [-.6, .6]) for (const z of [-.6, .6]) {
             const point = new THREE.Vector3(target.x + x * scale, target.y + y * scale, target.z + z * scale).project(camera);
-            const screenY = (1 - point.y) / 2;
+            const screenY = projectedTableY(point.y);
             min = Math.min(min, screenY);
             max = Math.max(max, screenY);
           }
@@ -647,7 +676,7 @@ try {
         ? parseFloat(promptStyle.lineHeight) + parseFloat(promptStyle.marginTop) : 0);
       // Center the whole stack (dice + gap + text) below the header, rather
       // than centering only the dice inside the area reserved above buttons.
-      const desiredCenter = .5 - (12 + textHeight) / (2 * Math.max(canvas.clientHeight, 1));
+      const desiredCenter = .5 - (12 + textHeight) / (2 * tableHeight);
       for (let pass = 0; pass < 3; pass++) {
         const range = settledRange();
         const offset = worldPoint(cx, cy + desiredCenter - (range.min + range.max) / 2).sub(worldPoint(cx, cy));
@@ -727,8 +756,7 @@ try {
     score.textContent = config.request.scoreText ?? '0 очков';
     prompt.textContent = config.isOpponentTurn ? 'ход противника' : '';
     prompt.hidden = !prompt.textContent;
-    const height = canvas.clientHeight;
-    const lowest = settledRange().max * height;
+    const lowest = settledRange().max * tableHeight;
     result.style.top = `${lowest + 12}px`;
     result.style.left = `${(config.bounds.left + config.bounds.right) / 2 * 100}%`;
     result.hidden = false;
@@ -774,10 +802,7 @@ try {
   }
   function resize() {
     updateNotifications();
-    const width = Math.max(canvas.clientWidth, 1), height = Math.max(canvas.clientHeight, 1);
-    renderer.setSize(width, height, false);
-    camera.aspect = width / height;
-    camera.updateProjectionMatrix();
+    updateViewport();
     layout();
     if (complete) { pose(ROLL_DURATION_MS); positionResult(); }
     render();
@@ -786,21 +811,13 @@ try {
     if (failed) return;
     try {
       const isNew = next.request?.presentationId !== currentId;
-      const fullHeight = Math.max(window.innerHeight, 1);
-      const headerHeight = next.header ? document.querySelector<HTMLElement>('#game-header')!.offsetHeight : 0;
-      const tableHeight = Math.max(fullHeight - headerHeight, 1);
+      updateViewport();
       config = { ...next, bounds: {
         ...next.bounds,
-        top: Math.max(0, (next.bounds.top * fullHeight - headerHeight) / tableHeight),
-        bottom: Math.min(1, (next.bounds.bottom * fullHeight - headerHeight) / tableHeight),
+        top: Math.max(0, (next.bounds.top * canvasHeight - tableTop) / tableHeight),
+        bottom: Math.min(1, (next.bounds.bottom * canvasHeight - tableTop) / tableHeight),
       } };
       applySkin(next.skin);
-      if (camera.aspect !== canvas.clientWidth / Math.max(canvas.clientHeight, 1)) {
-        renderer.setSize(Math.max(canvas.clientWidth, 1), Math.max(canvas.clientHeight, 1), false);
-        camera.aspect = canvas.clientWidth / Math.max(canvas.clientHeight, 1);
-        camera.updateProjectionMatrix();
-      }
-      scene.background = null;
       emptyTable.hidden = !!next.request;
       emptyTable.textContent = next.idleText ?? 'Вы в игре!';
       if (!next.request) {
@@ -839,6 +856,7 @@ try {
       const next = JSON.parse(message) as Configuration;
       if (next.soundEnabled === false) stopRollSounds();
       if (next.request && (!next.request.values.length || next.request.values.length > 5 || next.request.values.some(v => !Number.isInteger(v) || v < 1 || v > 6))) throw new Error('Invalid dice');
+      document.body.style.setProperty('--game-safe-top', `${next.safeTopInset ?? 0}px`);
       document.body.classList.toggle('has-header', !!next.header);
       notificationConfig = next;
       updateNotifications();
@@ -850,9 +868,10 @@ try {
   });
   window.addEventListener('error', () => { failed = true; stopFrame(); send('error', currentId); });
   document.addEventListener('visibilitychange', () => { updateNotifications(); if (document.hidden) { stopRollSounds(); header.stop(); finish(); } });
-  new ResizeObserver(resize).observe(canvas);
+  const observer = new ResizeObserver(resize);
+  observer.observe(canvas);
+  observer.observe(tableScene);
   resize();
-  send('ready');
   // The browser-only harness exercises the same bridge as the native app.
   if (!native.DiceNative && !native.webkit?.messageHandlers?.diceScene) {
     native.DiceScene.receive(JSON.stringify({ ...config, request: { presentationId: 'preview', values: [1, 2, 3, 4, 5], scoringIndices: [0, 4], scoreText: '15 очков', animate: false } }));

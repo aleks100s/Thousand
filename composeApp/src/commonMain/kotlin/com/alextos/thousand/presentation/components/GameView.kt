@@ -4,13 +4,21 @@ import com.alextos.thousand.presentation.components.AppBottomSheet as ModalBotto
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.absolutePadding
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
@@ -24,6 +32,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -44,7 +53,9 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.alextos.thousand.application.theme.AppDimens
 import com.alextos.thousand.domain.service.DiceSkinService
@@ -67,33 +78,24 @@ fun GameView(
     state: GameState,
     onAction: (GameAction) -> Unit,
     onFinishGame: () -> Unit,
+    onRules: () -> Unit,
+    onSettings: (() -> Unit)?,
+    onScore: (() -> Unit)?,
+    onExit: () -> Unit,
     messages: List<GameMessageBubble> = emptyList(),
     onMessageDismiss: (GameMessageBubble) -> Unit = {},
+    controls: @Composable ColumnScope.() -> Unit = {},
 ) {
-    val isAnimated = isManualInputEnabled.not() || state.currentPlayer?.isBot() == true
-    val game = state.game
-    if (game == null) {
-        Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+    if (state.game == null) {
+        Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             LoadingIndicator()
         }
-    } else {
-        Box(modifier = modifier.fillMaxSize()) {
-            GameField(state, isAnimated, isManualInputEnabled, onAction, onFinishGame, messages, onMessageDismiss)
-        }
+        return
     }
-}
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun GameField(
-    state: GameState,
-    isAnimated: Boolean,
-    isManualInputEnabled: Boolean,
-    onAction: (GameAction) -> Unit,
-    onFinishGame: () -> Unit,
-    messages: List<GameMessageBubble>,
-    onMessageDismiss: (GameMessageBubble) -> Unit,
-) {
+    val isAnimated = isManualInputEnabled.not() || state.currentPlayer?.isBot() == true
+    val safeDrawing = WindowInsets.safeDrawing.asPaddingValues()
+    val safeTop = safeDrawing.calculateTopPadding()
+    val controlsRightPadding = safeDrawing.calculateRightPadding(LocalLayoutDirection.current) + 8.dp
     val latestAction = rememberUpdatedState(onAction)
     val coordinator = remember { DiceSceneCoordinator { latestAction.value(GameAction.FinishRoll) } }
     val presentation by coordinator.state.collectAsState()
@@ -113,7 +115,7 @@ private fun GameField(
             coordinator.fail()
         }
     }
-    LaunchedEffect(state.game?.id, state.currentPlayer?.user?.id, state.currentTurn, state.currentRoll, isAnimated) {
+    LaunchedEffect(state.game.id, state.currentPlayer?.user?.id, state.currentTurn, state.currentRoll, isAnimated) {
         coordinator.acceptSnapshot(state, isAnimated)
     }
     var fieldSize by remember { mutableStateOf(IntSize.Zero) }
@@ -122,11 +124,10 @@ private fun GameField(
     val density = LocalDensity.current
     val margin = with(density) { 16.dp.toPx() }
     val wideLayout = with(density) { fieldSize.width.toDp() >= AppDimens.WideLayoutMinWidth }
-    val headerSize = if (wideLayout) 100.dp else 122.dp
-    val headerHeight = with(density) { headerSize.toPx() }
+    val headerBottom = safeTop + if (wideLayout) 100.dp else 122.dp
     val height = fieldSize.height.coerceAtLeast(1).toFloat()
     val width = fieldSize.width.coerceAtLeast(1).toFloat()
-    val top = (headerHeight + (if (state.currentTurn.size > 1) historyHeight else 0) + margin) / height
+    val top = (with(density) { headerBottom.toPx() } + (if (state.currentTurn.size > 1) historyHeight else 0) + margin) / height
     val bottom = (height - buttonsHeight - margin) / height
     val bounds = DiceSceneBounds(
         left = (margin / width).coerceIn(0f, .4f),
@@ -140,13 +141,15 @@ private fun GameField(
         isOpponentTurn = if (state.isOnlineGame) state.isOpponentTurn else state.currentPlayer?.isMain() == false,
         header = DiceSceneHeader.from(state, false),
         isTutorial = state.isTutorial,
-        gameFinished = state.game?.isFinished() == true,
+        gameFinished = state.game.isFinished(),
         messages = messages,
+        safeTopInset = safeTop.value,
+        notificationsRightInset = (controlsRightPadding + AppDimens.TouchTarget + 8.dp).value,
         turnScore = state.currentTurn.sumOf { it.result },
         advice = state.tutorialAdvice.takeIf { presentation.showResult && !headerAnimating },
         skin = skin,
     )
-    Box(Modifier.fillMaxSize().onSizeChanged { fieldSize = it }, contentAlignment = Alignment.Center) {
+    Box(modifier.fillMaxSize().onSizeChanged { fieldSize = it }, contentAlignment = Alignment.Center) {
         DiceSceneSurface(
             coordinator, presentation,
             sceneConfiguration,
@@ -168,23 +171,37 @@ private fun GameField(
                 }
             },
         )
-        if (!presentation.ready || presentation.phase == DiceScenePhase.Error) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                if (presentation.phase != DiceScenePhase.Error) {
-                    LoadingIndicator()
-                } else {
-                    Text(
-                        "Не удалось загрузить игровую сцену. Вернитесь назад и откройте игру снова.",
-                        modifier = Modifier.padding(24.dp),
-                        textAlign = TextAlign.Center,
-                    )
+        if (presentation.phase == DiceScenePhase.Error) {
+            Column(
+                modifier = Modifier.padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text("Не удалось загрузить игровую сцену", textAlign = TextAlign.Center)
+                AppButton(onClick = onExit) {
+                    Text("Выйти из игры")
                 }
             }
             return@Box
         }
+        Column(
+            modifier = Modifier.align(AbsoluteAlignment.TopRight)
+                .zIndex(1f)
+                .absolutePadding(top = headerBottom + 8.dp, right = controlsRightPadding),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            controls()
+            if (presentation.ready) {
+                GameMenuButton(onRules, onSettings, onScore, onExit)
+            }
+        }
+        if (!presentation.ready) {
+            LoadingIndicator()
+            return@Box
+        }
         if (state.currentTurn.size > 1) {
             TurnHistoryView(
-                Modifier.align(Alignment.TopStart).padding(top = headerSize).onSizeChanged { historyHeight = it.height }.padding(16.dp),
+                Modifier.align(Alignment.TopStart).padding(top = headerBottom).onSizeChanged { historyHeight = it.height }.padding(16.dp),
                 state.currentTurn,
                 skin,
             )
@@ -193,6 +210,7 @@ private fun GameField(
         ButtonsView(
             Modifier.align(Alignment.BottomCenter)
                 .onSizeChanged { buttonsHeight = it.height }
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
                 .alpha(if (showActions) 1f else 0f)
                 .then(if (showActions) Modifier else Modifier.clearAndSetSemantics {}),
             state, isManualInputEnabled,

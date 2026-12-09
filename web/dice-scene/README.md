@@ -28,9 +28,14 @@ Kotlin supplies "ход противника" as promptText during another playe
 changing this label does not replay the roll.
 
 The optional header contains immutable saved player scores, the active player ID,
-the game goal and enabled barrel boundaries. The header sits above the table
-(122px below 600px of viewport width, 100px from 600px);
-native normalized overlay bounds are converted to table coordinates. One player is shown at a time; swipe the player row or use the arrows to browse players in order. The active player is selected when the turn changes.
+the game goal and enabled barrel boundaries. The header starts below the native
+top safe area and sits above the table (122px below 600px of viewport width,
+100px from 600px). Native normalized overlay bounds are converted to table
+coordinates. The native controls sit below the header on the right, and the
+notification stack leaves space for them. The menu appears when the wood texture
+has loaded and the scene sends `ready`. One player is shown at a time; swipe
+the player row or use the arrows to browse players in order. The active player
+is selected when the turn changes.
 Player selection events retain native player actions, online state, bolts and reactions.
 One score track shows each player's color and initial. Markers sharing a position
 within one CSS pixel form a single count badge. Partially overlapping markers stay
@@ -48,7 +53,8 @@ as `diceSceneEvent` CustomEvents. New IDs replace previous animations; resizing
 and repeated configurations never replay a roll. Opposite die faces sum to seven.
 
 The artifact is self-contained; no CDN, network access, external textures or local file URLs.
-The playing surface uses the bundled light wood texture across the whole scene.
+The full-screen canvas renders the bundled light wood texture behind the safe
+area, the transparent header, and the playing area.
 The score track is presented as a wooden ruler with player markers and barrel boundaries.
 Rendering stops when a roll settles. WebGL context loss is reported to the native
 fallback rather than silently recreating a scene with stale state.

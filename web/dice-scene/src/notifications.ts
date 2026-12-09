@@ -36,13 +36,13 @@ export function createNotifications(emit: (event: NotificationEvent) => void) {
     entry.started = performance.now(); entry.timer = setTimeout(() => dismiss(id), Math.max(0, entry.remaining));
   }
   return {
-    update(messages: SceneMessage[], adviceContent: string | null, isActive: boolean, bottom: number) {
+    update(messages: SceneMessage[], adviceContent: string | null, isActive: boolean, bottom: number, rightInset: number) {
       active = isActive;
-      const header = document.querySelector<HTMLElement>('#game-header');
-      const headerHeight = header && document.body.classList.contains('has-header') ? parseFloat(getComputedStyle(header).height) : 0;
+      const tableTop = document.querySelector<HTMLElement>('#table-scene')?.offsetTop ?? 0;
       const footer = Math.max(12, innerHeight * (1 - bottom));
-      root.style.setProperty('--notifications-top', `${headerHeight + 12}px`);
+      root.style.setProperty('--notifications-top', `${tableTop + 12}px`);
       root.style.setProperty('--notifications-bottom', `${footer}px`);
+      root.style.setProperty('--notifications-right', `${rightInset}px`);
       advice.hidden = !adviceContent; adviceText.textContent = adviceContent ?? '';
       const available = new Set(messages.map(m => m.id));
       for (const id of entries.keys()) if (!available.has(id)) drop(id);

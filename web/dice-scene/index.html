@@ -7,15 +7,16 @@
   <style>
     html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent}
     body{background-size:cover;background-position:center}
-    #table-scene{position:absolute;inset:0;overflow:hidden}
-    .has-header #table-scene{top:122px}
-    canvas{display:block;width:100%;height:100%;touch-action:none}
+    body{--game-header-height:122px}
+    #table-scene{position:absolute;inset:var(--game-safe-top,0px) 0 0;overflow:hidden;pointer-events:none}
+    .has-header #table-scene{top:calc(var(--game-safe-top,0px) + var(--game-header-height))}
+    canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none}
     #roll-result{position:absolute;transform:translateX(-50%);width:76%;text-align:center;pointer-events:none;color:var(--app-text-primary);font-family:Rubik,system-ui,-apple-system,sans-serif;text-shadow:0 2px 8px rgba(0,0,0,.5)}
     #roll-score,#table-empty{font-size:30px;font-weight:650;line-height:1.2;letter-spacing:-.5px}
     #table-empty{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;text-align:center;color:var(--app-text-primary);font-family:Rubik,system-ui,-apple-system,sans-serif;text-shadow:0 2px 8px rgba(0,0,0,.5)}
     #table-empty[hidden]{display:none}
     #roll-prompt{margin-top:7px;font-size:14px;line-height:1.4;color:var(--app-text-secondary)}
-    #game-header{box-sizing:border-box;position:absolute;inset:0 0 auto;height:122px;background:linear-gradient(110deg,var(--app-navigation-top),var(--app-navigation-bottom));color:var(--app-text-primary);font-family:Rubik,system-ui,-apple-system,sans-serif;z-index:2;border-bottom:1px solid var(--app-outline-subtle)}
+    #game-header{box-sizing:border-box;position:absolute;inset:var(--game-safe-top,0px) 0 auto;height:var(--game-header-height);color:#402919;font-family:Rubik,system-ui,-apple-system,sans-serif;z-index:2;padding:5px 12px 4px}
     .players-list{--player-avatar-size:var(--app-badge);display:flex;min-height:54px;gap:16px;padding:10px 16px 4px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;touch-action:pan-x;overscroll-behavior-x:contain}
     .players-list::-webkit-scrollbar{display:none}
     .header-player{flex:1 0 auto;min-width:140px;display:flex;align-items:center;gap:12px;padding:3px 4px;border:0;background:none;color:inherit;text-align:left;font:inherit;cursor:pointer}
@@ -45,8 +46,7 @@
     .barrel-tick{position:absolute;top:-2px;width:2px;height:12px;background:rgba(var(--app-text-secondary-rgb),.8);transform:translateX(-50%)}
     .barrel-tick span{position:absolute;top:13px;left:50%;transform:translateX(-50%);font-size:8px;line-height:10px;color:var(--app-text-secondary)}
     @media (min-width:600px){
-      #game-header{height:100px}
-      .has-header #table-scene{top:100px}
+      body{--game-header-height:100px}
       .players-list{--player-avatar-size:var(--app-badge-compact);min-height:47px;padding:6px 16px 2px}
       .header-player[data-active=false]{--player-avatar-size:var(--app-avatar-compact)}
       .player-name{font-size:13px;line-height:17px}
@@ -55,7 +55,7 @@
       #roll-prompt{font-size:12px;margin-top:5px}
     }
     #game-notifications{position:absolute;inset:0;pointer-events:none;z-index:10;font:14px/1.5 Rubik,system-ui,-apple-system,sans-serif;color:var(--app-text-primary)}
-    .toast-stack{position:absolute;right:16px;top:var(--notifications-top,12px);display:flex;flex-direction:column;align-items:flex-end;gap:9px;width:min(320px,calc(100% - 32px));max-height:calc(100% - var(--notifications-top,12px) - var(--notifications-bottom,90px) - 12px);overflow-y:auto;scrollbar-width:thin;pointer-events:auto;padding:0 0 8px 6px;box-sizing:border-box}
+    .toast-stack{position:absolute;right:var(--notifications-right,16px);top:var(--notifications-top,12px);display:flex;flex-direction:column;align-items:flex-end;gap:9px;width:min(320px,calc(100% - 16px - var(--notifications-right,16px)));max-height:calc(100% - var(--notifications-top,12px) - var(--notifications-bottom,90px) - 12px);overflow-y:auto;scrollbar-width:thin;pointer-events:auto;padding:0 0 8px 6px;box-sizing:border-box}
     .game-bubble{--bubble-accent:var(--app-accent);box-sizing:border-box;position:relative;display:flex;align-items:flex-start;gap:var(--app-item-gap);background:var(--app-surface);border:var(--app-border) solid var(--app-outline);border-left:3px solid var(--bubble-accent);border-radius:var(--app-panel-radius) var(--app-panel-radius) var(--app-inset-radius) var(--app-panel-radius);box-shadow:0 6px 18px #0006,inset 0 1px #ffffff0d;color:var(--app-text-primary)}
     .game-toast{flex-shrink:0;max-width:100%;padding:12px 52px 12px 12px;pointer-events:auto;animation:bubble-arrive .2s ease-out}
     .game-bubble[data-kind=reply]{--bubble-accent:var(--app-purple);background:var(--app-surface-raised);border-color:var(--app-purple);border-radius:var(--app-panel-radius) var(--app-panel-radius) var(--app-inset-radius) var(--app-panel-radius)}
@@ -75,7 +75,6 @@
     @media(prefers-reduced-motion:reduce){.game-toast,.bubble-leaving{animation:none}}
 
     /* A single player card and engraved scoring ruler over the light tabletop. */
-    #game-header{height:122px;background:#d7aa72;color:#402919;border:0;padding:5px 12px 4px;box-shadow:none}
     .player-navigation{display:flex;align-items:center;gap:6px;height:71px;padding:0 4px;border-radius:14px;background:linear-gradient(#fff1d2,#f4d9aa);box-shadow:0 2px 4px #65402166,inset 0 1px #fff9}
     .player-arrow{flex:0 0 38px;width:38px;height:38px;padding:8px;border:0;border-radius:10px;background:#f8e6c6;color:#164b4a;box-shadow:0 1px 3px #75553966;touch-action:manipulation}
     .player-arrow:disabled{opacity:.35}
@@ -102,7 +101,7 @@
     #roll-result,#table-empty{color:#402919;text-shadow:0 1px 2px #fff6}
     #roll-prompt{color:#593d29}
     @media (min-width:600px){
-      #game-header{height:100px;padding:3px 12px}
+      #game-header{padding:3px 12px}
       .player-navigation{height:58px}
       .players-list{min-height:0;padding:0}
       .header-player,.header-player[data-active=false]{--player-avatar-size:var(--app-avatar-compact)}
@@ -115,9 +114,9 @@
   </style>
 </head>
 <body>
+  <canvas aria-label="Игровые кубики"></canvas>
   <header id="game-header" hidden aria-label="Игроки и прогресс"></header>
   <div id="table-scene">
-  <canvas aria-label="Игровые кубики"></canvas>
   <div id="table-empty" hidden>Вы в игре!</div>
   <div id="roll-result" hidden><div id="roll-score"></div><div id="roll-prompt"></div></div>
   </div>

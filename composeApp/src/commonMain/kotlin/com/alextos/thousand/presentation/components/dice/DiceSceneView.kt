@@ -34,6 +34,8 @@ data class DiceSceneConfiguration(
     val skin: DiceSkin = DiceSkin.Standard,
     val isPreview: Boolean = false,
     val soundEnabled: Boolean = true,
+    val safeTopInset: Float = 0f,
+    val notificationsRightInset: Float = 16f,
 ) {
     val idleText: String get() = if (gameFinished) "Игра окончена" else "Вы в игре!"
     val promptText: String get() = when {
@@ -55,6 +57,8 @@ data class DiceSceneConfiguration(
             put("background", background)
             put("header", header?.json() ?: JsonNull)
             put("messages", messages.sceneMessagesJson())
+            put("safeTopInset", safeTopInset)
+            put("notificationsRightInset", notificationsRightInset)
             put("advice", advice)
             put("bounds", buildJsonObject {
                 put("left", bounds.left)

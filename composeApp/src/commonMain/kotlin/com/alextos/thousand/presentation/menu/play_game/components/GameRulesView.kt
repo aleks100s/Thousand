@@ -18,14 +18,16 @@ import com.alextos.thousand.presentation.components.SoundSettingsCard
 @Composable
 fun GameSettingsSheet(
     settings: GameSettings,
-    isNotificationEnabled: Boolean,
-    onNotificationEnabledChange: (Boolean) -> Unit,
+    isNotificationEnabled: Boolean = false,
+    onNotificationEnabledChange: ((Boolean) -> Unit)? = null,
 ) {
     LazyColumn(Modifier.fillMaxWidth(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item(key = "title", contentType = "title") { Text("Настройки игры", style = MaterialTheme.typography.titleLarge) }
-        item(key = "notifications", contentType = "setting") {
-            val option = GameSettingOption.Notifications
-            GameSettingsCard("Уведомления", option.description, option.icon, isNotificationEnabled, onNotificationEnabledChange)
+        if (onNotificationEnabledChange != null) {
+            item(key = "notifications", contentType = "setting") {
+                val option = GameSettingOption.Notifications
+                GameSettingsCard("Уведомления", option.description, option.icon, isNotificationEnabled, onNotificationEnabledChange)
+            }
         }
         item(key = "sound", contentType = "setting") { SoundSettingsCard() }
         items(GameSettingOption.entries.drop(2), key = { it.name }, contentType = { "rule" }) { option ->

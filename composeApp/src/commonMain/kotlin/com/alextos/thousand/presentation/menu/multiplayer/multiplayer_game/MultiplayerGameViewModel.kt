@@ -143,7 +143,6 @@ class MultiplayerGameViewModel(
 
     fun onAction(action: MultiplayerGameAction) {
         when (action) {
-            MultiplayerGameAction.DeleteGame -> deleteGame()
             MultiplayerGameAction.Rematch -> rematch()
             MultiplayerGameAction.DismissGameResultSheet -> dismissGameResultSheet()
             MultiplayerGameAction.LeaveGameScreen -> gamePresenceObserver.notifyUserLeftGame()
@@ -267,21 +266,6 @@ class MultiplayerGameViewModel(
             winnerName = winner.user.name,
             isCurrentUser = winner.user.id == currentUserId,
         )
-    }
-
-    private fun deleteGame() {
-        viewModelScope.launch {
-            try {
-                multiplayerRepository.deleteGame(gameId)
-                _events.emit(MultiplayerGameEvent.GameDeleted)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                _state.update {
-                    it.copy(error = e.message)
-                }
-            }
-        }
     }
 
     private fun rematch() {

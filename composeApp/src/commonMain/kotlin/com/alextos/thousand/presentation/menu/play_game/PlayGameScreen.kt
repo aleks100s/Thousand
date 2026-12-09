@@ -1,15 +1,8 @@
 package com.alextos.thousand.presentation.menu.play_game
 
 import com.alextos.thousand.presentation.components.AppBottomSheet as ModalBottomSheet
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -20,19 +13,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.alextos.thousand.common.Screen
-import com.alextos.thousand.presentation.components.gameNavigationTitle
 import com.alextos.thousand.domain.models.Game
 import com.alextos.thousand.presentation.components.GameMessageBubble
 import com.alextos.thousand.presentation.components.GameView
 import com.alextos.thousand.presentation.menu.game_rules.GameRulesContent
 import com.alextos.thousand.presentation.menu.play_game.components.GameSettingsSheet
-import org.jetbrains.compose.resources.painterResource
 import org.koin.compose.viewmodel.koinViewModel
-import thousand.composeapp.generated.resources.Res
-import thousand.composeapp.generated.resources.more_horiz_24px
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PlayGameScreen(
     onGoBack: () -> Unit,
@@ -45,7 +33,6 @@ fun PlayGameScreen(
     var nextMessageId by remember { mutableStateOf(0L) }
     var isRulesSheetVisible by remember { mutableStateOf(false) }
     var isSettingsSheetVisible by remember { mutableStateOf(false) }
-    var isMenuExpanded by remember { mutableStateOf(false) }
 
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
@@ -66,85 +53,20 @@ fun PlayGameScreen(
         }
     }
 
-    Screen(
-        hideNavigationOnWideLayout = true,
+    val game = state.gameState.game
+    GameView(
         modifier = Modifier,
-        title = state.gameState.gameNavigationTitle,
-        goBack = onGoBack,
-        actions = { actionColor ->
-            {
-                Box {
-                    IconButton(
-                        onClick = {
-                            isMenuExpanded = true
-                        },
-                    ) {
-                        Icon(
-                            painter = painterResource(Res.drawable.more_horiz_24px),
-                            contentDescription = "Меню",
-                            tint = actionColor,
-                        )
-                    }
-
-                    DropdownMenu(
-                        expanded = isMenuExpanded,
-                        onDismissRequest = {
-                            isMenuExpanded = false
-                        },
-                    ) {
-                        DropdownMenuItem(
-                            text = {
-                                Text("Правила")
-                            },
-                            onClick = {
-                                isMenuExpanded = false
-                                isRulesSheetVisible = true
-                            },
-                        )
-                        DropdownMenuItem(
-                            text = {
-                                Text("Настройки")
-                            },
-                            onClick = {
-                                isMenuExpanded = false
-                                isSettingsSheetVisible = true
-                            },
-                        )
-                        state.gameState.game?.let { game ->
-                            DropdownMenuItem(
-                                text = {
-                                    Text("Счет")
-                                },
-                                enabled = state.gameState.currentTurn.isEmpty(),
-                                onClick = {
-                                    isMenuExpanded = false
-                                    onScoreClick(game)
-                                },
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    ) { modifier ->
-        Box(modifier = modifier.fillMaxSize()) {
-            GameView(
-                modifier = Modifier.fillMaxSize(),
-                isManualInputEnabled = state.isManualInputEnabled,
-                state = state.gameState,
-                onAction = { action ->
-                    viewModel.onAction(PlayGameAction.SendGameAction(action))
-                },
-                onFinishGame = {
-                    viewModel.onAction(PlayGameAction.FinishGame)
-                },
-                messages = messages,
-                onMessageDismiss = { messages.remove(it) },
-            )
-
-
-        }
-    }
+        isManualInputEnabled = state.isManualInputEnabled,
+        state = state.gameState,
+        onAction = { action -> viewModel.onAction(PlayGameAction.SendGameAction(action)) },
+        onFinishGame = { viewModel.onAction(PlayGameAction.FinishGame) },
+        onRules = { isRulesSheetVisible = true },
+        onSettings = game?.let { { isSettingsSheetVisible = true } },
+        onScore = game?.takeIf { state.gameState.currentTurn.isEmpty() }?.let { { onScoreClick(it) } },
+        onExit = onGoBack,
+        messages = messages,
+        onMessageDismiss = { messages.remove(it) },
+    )
 
     if (isRulesSheetVisible) {
         ModalBottomSheet(
