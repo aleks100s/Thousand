@@ -5,7 +5,7 @@ import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
 svg_by_name = {}
-for name in ('neutral', 'male', 'female', 'robot'):
+for name in ('neutral', 'male', 'female', 'malebearded', 'femalebraided', 'robot'):
     svg = (ROOT / f'design-system/avatars/{name}.svg').read_text().strip()
     svg_by_name[name] = svg
     paths = []

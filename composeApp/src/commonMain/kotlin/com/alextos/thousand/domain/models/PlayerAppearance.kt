@@ -1,7 +1,7 @@
 package com.alextos.thousand.domain.models
 
 /** Persisted names are shared by Room, multiplayer and the offline web scene. */
-enum class PlayerAvatar { Neutral, Male, Female }
+enum class PlayerAvatar { Neutral, Male, Female, MaleBearded, FemaleBraided }
 
 enum class PlayerColor(val hex: String) {
     Gold("#C6A15B"),
@@ -19,7 +19,10 @@ enum class PlayerColor(val hex: String) {
     Cyan("#6FCBCC"),
     Sky("#75C7EE"),
     Periwinkle("#9299E8"),
-    Orchid("#D490DB");
+    Orchid("#D490DB"),
+    Amber("#DCA75F"),
+    Seafoam("#68B8A0"),
+    Plum("#A77AAE");
 
     companion object {
         // Keep the original order and size for old records that have no saved color.
