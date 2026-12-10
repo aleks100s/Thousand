@@ -2,6 +2,7 @@ package com.alextos.thousand.presentation.menu.multiplayer
 
 import com.alextos.thousand.presentation.components.appTextFieldColors
 import com.alextos.thousand.application.theme.AppShapes
+import com.alextos.thousand.presentation.components.AppAlertDialog
 import com.alextos.thousand.presentation.components.AppButtonStyle
 import com.alextos.thousand.presentation.components.AppButton
 import com.alextos.thousand.presentation.components.AppBottomSheet as ModalBottomSheet
@@ -27,6 +28,7 @@ import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -61,16 +63,24 @@ fun MultiplayerScreen(
     invitationCode: String? = null,
     invitationId: Long = 0,
     openCreateLobby: () -> Unit,
-    openLobby: (String) -> Unit,
     openGame: (String) -> Unit,
 ) {
     val viewModel: MultiplayerViewModel = koinViewModel()
     val state by viewModel.state.collectAsStateWithLifecycle()
 
+    state.commandError?.let { error ->
+        val dismiss = { viewModel.onAction(MultiplayerAction.DismissCommandError) }
+        AppAlertDialog(
+            onDismissRequest = dismiss,
+            text = { Text(error) },
+            confirmButton = { TextButton(onClick = dismiss) { Text("ОК") } },
+        )
+    }
+
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {
-                is MultiplayerEvent.OpenLobby -> openLobby(event.lobbyId)
+                is MultiplayerEvent.OpenLobby -> openGame(event.lobbyId)
             }
         }
     }
@@ -139,11 +149,11 @@ fun MultiplayerScreen(
 
             items(state.lobbies, key = { "lobby-${it.key}" }, contentType = { "lobby" }) { lobby ->
                 LobbyOrGameCard(
-                    players = lobby.players,
+                    players = lobby.players.map { it.user },
                     host = lobby.host,
-                    code = lobby.id,
+                    code = lobby.displayCode,
                     onClick = {
-                        openLobby(lobby.key)
+                        openGame(lobby.key)
                     },
                     contextMenuText = "Покинуть лобби",
                     onContextMenuClick = {

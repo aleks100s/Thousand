@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.alextos.thousand.application.analytics.GameAnalytics
 import com.alextos.thousand.domain.models.LobbyCode
+import com.alextos.thousand.domain.models.RemoteGameStatus
 import com.alextos.thousand.domain.models.UserKind
 import com.alextos.thousand.domain.usecase.user.GetAllUsersUseCase
 import com.alextos.thousand.domain.repository.MultiplayerRepository
@@ -54,6 +55,7 @@ class MultiplayerViewModel(
             is MultiplayerAction.UpdateLobbyId -> updateLobbyId(action.value)
             MultiplayerAction.RetryConnection -> connect()
             MultiplayerAction.JoinLobby -> joinLobby()
+            MultiplayerAction.DismissCommandError -> _state.update { it.copy(commandError = null) }
             is MultiplayerAction.DeleteGame -> deleteGame(action.key)
             is MultiplayerAction.DisconnectFromLobby -> disconnectFromLobby(action.key)
         }
@@ -107,19 +109,14 @@ class MultiplayerViewModel(
                     } else {
                         _state.update { it.copy(isAuthorized = true, isConnecting = false, connectionError = null) }
                         joinPendingInvitation()
-                        observeLobbies()
+                        observeGames()
                     }
                 }
         }
     }
 
-    private suspend fun observeLobbies() {
-        combine(
-            multiplayerRepository.userLobbies(),
-            multiplayerRepository.userGames()
-        ) { lobbies, games ->
-            lobbies to games
-        }
+    private suspend fun observeGames() {
+        multiplayerRepository.userGames()
             .catch {
                 _state.update {
                     it.copy(
@@ -129,16 +126,13 @@ class MultiplayerViewModel(
                     )
                 }
             }
-            .collect { pair ->
-                val games = pair.second
-                val activeGames = games.filter { game -> game.isFinished().not() }
-                val finishedGames = games.filter { game -> game.isFinished() }
-
+            .collect { games ->
+                val byStatus = games.groupBy { it.status }
                 _state.update {
                     it.copy(
-                        lobbies = pair.first,
-                        activeGames = activeGames,
-                        finishedGames = finishedGames,
+                        lobbies = byStatus[RemoteGameStatus.WAITING].orEmpty(),
+                        activeGames = byStatus[RemoteGameStatus.IN_PROGRESS].orEmpty(),
+                        finishedGames = byStatus[RemoteGameStatus.FINISHED].orEmpty(),
                     )
                 }
             }
@@ -220,7 +214,10 @@ class MultiplayerViewModel(
         viewModelScope.launch {
             try {
                 multiplayerRepository.deleteGame(key)
-            } catch (_: Exception) {}
+            } catch (error: Exception) {
+                currentCoroutineContext().ensureActive()
+                _state.update { it.copy(commandError = error.message ?: "Не удалось выполнить действие") }
+            }
         }
     }
 
@@ -228,7 +225,10 @@ class MultiplayerViewModel(
         viewModelScope.launch {
             try {
                 multiplayerRepository.disconnectFromLobby(key)
-            } catch (_: Exception) {}
+            } catch (error: Exception) {
+                currentCoroutineContext().ensureActive()
+                _state.update { it.copy(commandError = error.message ?: "Не удалось выполнить действие") }
+            }
         }
     }
 }

@@ -1,11 +1,13 @@
 package com.alextos.thousand.presentation.menu.multiplayer.create_lobby
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.alextos.thousand.application.analytics.GameAnalytics
 import com.alextos.thousand.domain.repository.MultiplayerRepository
 import com.alextos.thousand.domain.models.UserKind
 import com.alextos.thousand.domain.usecase.user.GetAllUsersUseCase
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -15,8 +17,11 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlin.uuid.ExperimentalUuidApi
+import kotlin.uuid.Uuid
 
 class CreateLobbyViewModel(
+    private val savedStateHandle: SavedStateHandle,
     private val repository: MultiplayerRepository,
     private val getAllUsersUseCase: GetAllUsersUseCase,
     private val analytics: GameAnalytics,
@@ -40,14 +45,30 @@ class CreateLobbyViewModel(
         }
     }
 
+    @OptIn(ExperimentalUuidApi::class)
     private fun openLobby() {
-        _state.update {
-            it.copy(isLoading = true)
-        }
+        if (state.value.isLoading) return
+        _state.update { it.copy(isLoading = true, error = null) }
         viewModelScope.launch {
-            val lobbyId = repository.createLobby(state.value.gameSettings, getAllUsersUseCase().first().first { it.kind == UserKind.MainUser })
-            if (lobbyId.isNotBlank()) analytics.lobbyCreated()
-            _events.emit(CreateLobbyEvent.OpenLobby(lobbyId = lobbyId))
+            try {
+                val requestId = savedStateHandle.get<String>("createLobbyRequestId")
+                    ?: Uuid.random().toString().also { savedStateHandle["createLobbyRequestId"] = it }
+                val player = getAllUsersUseCase().first().first { it.kind == UserKind.MainUser }
+                val key = repository.createLobby(state.value.gameSettings, player, requestId)
+                check(key.isNotBlank()) { "Не удалось создать лобби" }
+                analytics.lobbyCreated()
+                _events.emit(CreateLobbyEvent.OpenLobby(lobbyId = key))
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                _state.update { it.copy(error = error.message ?: "Не удалось создать лобби") }
+            } finally {
+                _state.update { it.copy(isLoading = false) }
+            }
         }
+    }
+
+    fun dismissError() {
+        _state.update { it.copy(error = null) }
     }
 }

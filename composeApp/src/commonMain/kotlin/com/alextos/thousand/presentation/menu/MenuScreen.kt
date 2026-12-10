@@ -9,8 +9,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.alextos.thousand.presentation.components.LogoView
@@ -116,31 +118,42 @@ internal fun MenuContent(
             modifier = Modifier.align(Alignment.Center).widthIn(max = 600.dp).fillMaxSize(),
             horizontalPadding = menuPadding,
         )
-        Column(
+        Layout(
             modifier = Modifier.align(Alignment.TopCenter)
                 .widthIn(max = 600.dp).fillMaxSize()
                 .padding(start = menuPadding, end = menuPadding, bottom = menuPadding),
-        ) {
-            LogoView(
-                modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
-                contentScale = ContentScale.FillWidth,
-            )
-            Spacer(Modifier.weight(1f))
-            Column(
-                modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                tiles.filter { it.size == MenuTileSize.Large }.forEach { tile ->
-                    MenuPlayButton(tile) { onClick(tile.action) }
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+            content = {
+                LogoView(
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+                    contentScale = ContentScale.FillWidth,
+                )
+                Column(
+                    modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    tiles.filter { it.size == MenuTileSize.Default }.forEach { tile ->
-                        MenuSectionCard(Modifier.weight(1f).fillMaxHeight(), tile) { onClick(tile.action) }
+                    tiles.filter { it.size == MenuTileSize.Large }.forEach { tile ->
+                        MenuPlayButton(tile) { onClick(tile.action) }
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        tiles.filter { it.size == MenuTileSize.Default }.forEach { tile ->
+                            MenuSectionCard(Modifier.weight(1f).fillMaxHeight(), tile) { onClick(tile.action) }
+                        }
                     }
                 }
+            },
+        ) { measurables, constraints ->
+            val menu = measurables[1].measure(constraints.copy(minWidth = 0, minHeight = 0))
+            val logo = measurables[0].measure(
+                constraints.copy(minWidth = 0, minHeight = 0, maxHeight = Constraints.Infinity),
+            )
+            layout(constraints.maxWidth, constraints.maxHeight) {
+                if (logo.height <= constraints.maxHeight - menu.height) {
+                    logo.placeRelative(0, 0)
+                }
+                menu.placeRelative(0, constraints.maxHeight - menu.height)
             }
         }
     }

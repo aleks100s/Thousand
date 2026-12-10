@@ -5,7 +5,7 @@ import com.alextos.thousand.domain.usecase.game.server.GameAction
 sealed interface MultiplayerGameAction {
     data object Rematch :
         MultiplayerGameAction
-    data object DismissGameResultSheet :
+    data object StartGame :
         MultiplayerGameAction
     data object LeaveGameScreen :
         MultiplayerGameAction

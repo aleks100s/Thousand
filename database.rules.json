@@ -55,6 +55,83 @@
         }
       }
     },
+    "multiplayerGames": {
+      ".read": "auth != null",
+      ".indexOn": [
+        "lobbyCode",
+        "lastActivityAt",
+        "lastGameplayAt"
+      ],
+      "$gameKey": {
+        ".write": false,
+        ".validate": "newData.hasChildren(['status','host','lobbyCode','settings','players','playerCount','memberIds','createdAt']) && newData.child('playerCount').isNumber() && newData.child('playerCount').val() >= 1 && newData.child('playerCount').val() <= 16 && (newData.child('status').val() === 'WAITING' || newData.child('status').val() === 'IN_PROGRESS' || newData.child('status').val() === 'FINISHED')",
+        "onlinePlayerIds": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && data.parent().parent().child('memberIds').child(auth.uid).isString() && data.parent().parent().child('players').child(data.parent().parent().child('memberIds').child(auth.uid).val()).child('user/id').val() === auth.uid && data.parent().parent().child('status').val() !== 'WAITING'",
+            ".validate": "newData.isBoolean()"
+          }
+        },
+        "players": {
+          ".write": false,
+          "$slot": {
+            "diceSkin": {
+              ".write": "auth != null && data.parent().child('user/id').val() === auth.uid && data.parent().parent().parent().child('status').val() !== 'WAITING'",
+              ".validate": "newData.isString() && (newData.val() === 'standard' || newData.val() === 'inverted' || newData.val() === 'wooden' || newData.val() === 'red' || newData.val() === 'starry' || newData.val() === 'winter' || newData.val() === 'fire' || newData.val() === 'iron' || newData.val() === 'rotten' || newData.val() === 'shine' || newData.val() === 'monster' || newData.val() === 'classic' || newData.val() === 'mystic' || newData.val() === 'fluffy' || newData.val() === 'plush' || newData.val() === 'bone' || newData.val() === 'toy' || newData.val() === 'glass' || newData.val() === 'love' || newData.val() === 'flower' || newData.val() === 'mummy' || newData.val() === 'luck' || newData.val() === 'leopard')"
+            }
+          }
+        },
+        "reaction": {
+          ".write": "auth != null && data.parent().child('status').val() === 'IN_PROGRESS' && (newData.exists() || data.child('authorId').val() === auth.uid) && data.parent().child('memberIds').child(auth.uid).isString() && data.parent().child('players').child(data.parent().child('memberIds').child(auth.uid).val()).child('user/id').val() === auth.uid",
+          ".validate": "!newData.exists() || (newData.child('authorId').val() === auth.uid && newData.child('id').isString() && newData.child('author').isString() && newData.child('reaction').isString())"
+        },
+        "rounds": {
+          "$roundId": {
+            ".write": "auth != null && data.exists() && newData.exists() && data.parent().parent().child('status').val() === 'IN_PROGRESS' && data.parent().parent().child('roundId').val() === $roundId && data.parent().parent().child('memberIds').child(auth.uid).isString() && data.parent().parent().child('players').child(data.parent().parent().child('memberIds').child(auth.uid).val()).child('user/id').val() === auth.uid && ((data.child('currentPlayerIndex').val() === 0 && data.parent().parent().child('players/0/user/id').val() === auth.uid) || (data.child('currentPlayerIndex').val() === 1 && data.parent().parent().child('players/1/user/id').val() === auth.uid) || (data.child('currentPlayerIndex').val() === 2 && data.parent().parent().child('players/2/user/id').val() === auth.uid) || (data.child('currentPlayerIndex').val() === 3 && data.parent().parent().child('players/3/user/id').val() === auth.uid) || (data.child('currentPlayerIndex').val() === 4 && data.parent().parent().child('players/4/user/id').val() === auth.uid) || (data.child('currentPlayerIndex').val() === 5 && data.parent().parent().child('players/5/user/id').val() === auth.uid) || (data.child('currentPlayerIndex').val() === 6 && data.parent().parent().child('players/6/user/id').val() === auth.uid) || (data.child('currentPlayerIndex').val() === 7 && data.parent().parent().child('players/7/user/id').val() === auth.uid) || (data.child('currentPlayerIndex').val() === 8 && data.parent().parent().child('players/8/user/id').val() === auth.uid) || (data.child('currentPlayerIndex').val() === 9 && data.parent().parent().child('players/9/user/id').val() === auth.uid) || (data.child('currentPlayerIndex').val() === 10 && data.parent().parent().child('players/10/user/id').val() === auth.uid) || (data.child('currentPlayerIndex').val() === 11 && data.parent().parent().child('players/11/user/id').val() === auth.uid) || (data.child('currentPlayerIndex').val() === 12 && data.parent().parent().child('players/12/user/id').val() === auth.uid) || (data.child('currentPlayerIndex').val() === 13 && data.parent().parent().child('players/13/user/id').val() === auth.uid) || (data.child('currentPlayerIndex').val() === 14 && data.parent().parent().child('players/14/user/id').val() === auth.uid) || (data.child('currentPlayerIndex').val() === 15 && data.parent().parent().child('players/15/user/id').val() === auth.uid))",
+            ".validate": "newData.hasChildren(['currentPlayerIndex','achievementTurn','progress']) && newData.child('achievementTurn/roundId').val() === $roundId && newData.child('achievementTurn/roundId').val() === data.child('achievementTurn/roundId').val() && newData.child('achievementTurn/startedAt').val() === data.child('achievementTurn/startedAt').val() && newData.child('achievementTurn/isRematch').val() === data.child('achievementTurn/isRematch').val() && newData.child('currentPlayerIndex').isNumber() && newData.child('currentPlayerIndex').val() >= 0 && newData.child('currentPlayerIndex').val() < newData.parent().parent().child('playerCount').val() && newData.child('achievementTurn/number').isNumber() && (newData.child('achievementTurn/number').val() === data.child('achievementTurn/number').val() || newData.child('achievementTurn/number').val() === data.child('achievementTurn/number').val() + 1) && (newData.child('achievementTurn/number').val() === data.child('achievementTurn/number').val() ? newData.child('currentPlayerIndex').val() === data.child('currentPlayerIndex').val() : (newData.child('currentPlayerIndex').val() === (data.child('currentPlayerIndex').val() + 1) % newData.parent().parent().child('playerCount').val() && !newData.child('currentTurn').hasChildren(['0']) && !newData.child('currentRoll').exists())) && newData.child('currentPlayerIndex').val() === newData.child('achievementTurn/nextPlayerIndex').val() && newData.child('achievementTurn/hasCompleteNumbering').isBoolean() && newData.child('achievementTurn/total').isNumber() && (newData.child('achievementTurn/number').val() !== data.child('achievementTurn/number').val() || (newData.child('achievementTurn/total').val() === data.child('achievementTurn/total').val() && newData.child('achievementTurn/nextPlayerIndex').val() === data.child('achievementTurn/nextPlayerIndex').val() && newData.child('achievementTurn/playerId').val() === data.child('achievementTurn/playerId').val() && newData.child('achievementTurn/hasCompleteNumbering').val() === data.child('achievementTurn/hasCompleteNumbering').val())) && newData.child('progress').hasChildren(['0']) && (newData.parent().parent().child('playerCount').val() < 2 || newData.child('progress').hasChildren(['1'])) && (newData.parent().parent().child('playerCount').val() < 3 || newData.child('progress').hasChildren(['2'])) && (newData.parent().parent().child('playerCount').val() < 4 || newData.child('progress').hasChildren(['3'])) && (newData.parent().parent().child('playerCount').val() < 5 || newData.child('progress').hasChildren(['4'])) && (newData.parent().parent().child('playerCount').val() < 6 || newData.child('progress').hasChildren(['5'])) && (newData.parent().parent().child('playerCount').val() < 7 || newData.child('progress').hasChildren(['6'])) && (newData.parent().parent().child('playerCount').val() < 8 || newData.child('progress').hasChildren(['7'])) && (newData.parent().parent().child('playerCount').val() < 9 || newData.child('progress').hasChildren(['8'])) && (newData.parent().parent().child('playerCount').val() < 10 || newData.child('progress').hasChildren(['9'])) && (newData.parent().parent().child('playerCount').val() < 11 || newData.child('progress').hasChildren(['10'])) && (newData.parent().parent().child('playerCount').val() < 12 || newData.child('progress').hasChildren(['11'])) && (newData.parent().parent().child('playerCount').val() < 13 || newData.child('progress').hasChildren(['12'])) && (newData.parent().parent().child('playerCount').val() < 14 || newData.child('progress').hasChildren(['13'])) && (newData.parent().parent().child('playerCount').val() < 15 || newData.child('progress').hasChildren(['14'])) && (newData.parent().parent().child('playerCount').val() < 16 || newData.child('progress').hasChildren(['15']))",
+            "progress": {
+              "$slot": {
+                ".validate": "($slot === '0' || $slot === '1' || $slot === '2' || $slot === '3' || $slot === '4' || $slot === '5' || $slot === '6' || $slot === '7' || $slot === '8' || $slot === '9' || $slot === '10' || $slot === '11' || $slot === '12' || $slot === '13' || $slot === '14' || $slot === '15') && newData.parent().parent().parent().parent().child('players').child($slot).exists() && newData.hasChildren(['currentScore','isWinner','boltCount','hasPassedStartLimit']) && newData.child('currentScore').isNumber() && newData.child('currentScore').val() % 1 === 0 && newData.child('currentScore').val() >= data.child('currentScore').val() - 10000 && newData.child('currentScore').val() <= 10000 && newData.child('currentScore').val() <= data.child('currentScore').val() + 1000000 && newData.child('isWinner').val() === false && data.child('isWinner').val() === false && newData.child('boltCount').isNumber() && newData.child('boltCount').val() % 1 === 0 && newData.child('boltCount').val() >= 0 && ((newData.parent().parent().parent().parent().child('settings/isTripleBoltFineActive').val() !== true || newData.child('boltCount').val() <= 2) && newData.child('boltCount').val() <= data.child('boltCount').val() + 1 && newData.child('boltCount').val() >= data.child('boltCount').val() - 2) && newData.child('hasPassedStartLimit').isBoolean() && (data.child('hasPassedStartLimit').val() === false || newData.child('hasPassedStartLimit').val() === true) && (newData.parent().parent().child('achievementTurn/number').val() !== data.parent().parent().child('achievementTurn/number').val() || (newData.child('currentScore').val() === data.child('currentScore').val() && newData.child('boltCount').val() === data.child('boltCount').val() && newData.child('isWinner').val() === data.child('isWinner').val() && newData.child('hasPassedStartLimit').val() === data.child('hasPassedStartLimit').val()))"
+              }
+            }
+          }
+        },
+        "lastGameplayAt": {
+          ".write": "auth != null && newData.exists() && data.parent().child('status').val() === 'IN_PROGRESS' && data.parent().child('memberIds').child(auth.uid).isString() && ((data.parent().child('rounds').child(data.parent().child('roundId').val()).child('currentPlayerIndex').val() === 0 && data.parent().child('players/0/user/id').val() === auth.uid) || (data.parent().child('rounds').child(data.parent().child('roundId').val()).child('currentPlayerIndex').val() === 1 && data.parent().child('players/1/user/id').val() === auth.uid) || (data.parent().child('rounds').child(data.parent().child('roundId').val()).child('currentPlayerIndex').val() === 2 && data.parent().child('players/2/user/id').val() === auth.uid) || (data.parent().child('rounds').child(data.parent().child('roundId').val()).child('currentPlayerIndex').val() === 3 && data.parent().child('players/3/user/id').val() === auth.uid) || (data.parent().child('rounds').child(data.parent().child('roundId').val()).child('currentPlayerIndex').val() === 4 && data.parent().child('players/4/user/id').val() === auth.uid) || (data.parent().child('rounds').child(data.parent().child('roundId').val()).child('currentPlayerIndex').val() === 5 && data.parent().child('players/5/user/id').val() === auth.uid) || (data.parent().child('rounds').child(data.parent().child('roundId').val()).child('currentPlayerIndex').val() === 6 && data.parent().child('players/6/user/id').val() === auth.uid) || (data.parent().child('rounds').child(data.parent().child('roundId').val()).child('currentPlayerIndex').val() === 7 && data.parent().child('players/7/user/id').val() === auth.uid) || (data.parent().child('rounds').child(data.parent().child('roundId').val()).child('currentPlayerIndex').val() === 8 && data.parent().child('players/8/user/id').val() === auth.uid) || (data.parent().child('rounds').child(data.parent().child('roundId').val()).child('currentPlayerIndex').val() === 9 && data.parent().child('players/9/user/id').val() === auth.uid) || (data.parent().child('rounds').child(data.parent().child('roundId').val()).child('currentPlayerIndex').val() === 10 && data.parent().child('players/10/user/id').val() === auth.uid) || (data.parent().child('rounds').child(data.parent().child('roundId').val()).child('currentPlayerIndex').val() === 11 && data.parent().child('players/11/user/id').val() === auth.uid) || (data.parent().child('rounds').child(data.parent().child('roundId').val()).child('currentPlayerIndex').val() === 12 && data.parent().child('players/12/user/id').val() === auth.uid) || (data.parent().child('rounds').child(data.parent().child('roundId').val()).child('currentPlayerIndex').val() === 13 && data.parent().child('players/13/user/id').val() === auth.uid) || (data.parent().child('rounds').child(data.parent().child('roundId').val()).child('currentPlayerIndex').val() === 14 && data.parent().child('players/14/user/id').val() === auth.uid) || (data.parent().child('rounds').child(data.parent().child('roundId').val()).child('currentPlayerIndex').val() === 15 && data.parent().child('players/15/user/id').val() === auth.uid))",
+          ".validate": "newData.isNumber() && newData.val() <= now && newData.val() > now - 10000"
+        },
+        "status": {
+          ".write": false
+        },
+        "host": {
+          ".write": false
+        },
+        "lobbyCode": {
+          ".write": false
+        },
+        "settings": {
+          ".write": false
+        },
+        "memberIds": {
+          ".write": false
+        },
+        "roundId": {
+          ".write": false
+        },
+        "finishedAt": {
+          ".write": false
+        },
+        "$field": {
+          ".write": false
+        },
+        "playerCount": {
+          ".write": false
+        }
+      }
+    },
+    "multiplayerLobbyCodes": {
+      ".read": false,
+      ".write": false
+    },
     ".read": false,
     ".write": false
   }

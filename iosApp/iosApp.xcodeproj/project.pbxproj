@@ -12,6 +12,7 @@
 		274434262FBEA4140083F98E /* FirebaseCrashlytics in Frameworks */ = {isa = PBXBuildFile; productRef = 274434252FBEA4140083F98E /* FirebaseCrashlytics */; };
 		274434282FBEA4140083F98E /* FirebaseDatabase in Frameworks */ = {isa = PBXBuildFile; productRef = 274434272FBEA4140083F98E /* FirebaseDatabase */; };
 		2744342B2FBEA43C0083F98E /* FirebaseCore in Frameworks */ = {isa = PBXBuildFile; productRef = 2744342A2FBEA43C0083F98E /* FirebaseCore */; };
+		27FAD9E230CA3E72009239F6 /* FirebaseFunctions in Frameworks */ = {isa = PBXBuildFile; productRef = 27FAD9E130CA3E72009239F6 /* FirebaseFunctions */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -52,6 +53,7 @@
 				274434262FBEA4140083F98E /* FirebaseCrashlytics in Frameworks */,
 				2744342B2FBEA43C0083F98E /* FirebaseCore in Frameworks */,
 				274434222FBEA4140083F98E /* FirebaseAnalytics in Frameworks */,
+				27FAD9E230CA3E72009239F6 /* FirebaseFunctions in Frameworks */,
 				274434282FBEA4140083F98E /* FirebaseDatabase in Frameworks */,
 				274434242FBEA4140083F98E /* FirebaseAuth in Frameworks */,
 			);
@@ -112,6 +114,7 @@
 				274434252FBEA4140083F98E /* FirebaseCrashlytics */,
 				274434272FBEA4140083F98E /* FirebaseDatabase */,
 				2744342A2FBEA43C0083F98E /* FirebaseCore */,
+				27FAD9E130CA3E72009239F6 /* FirebaseFunctions */,
 			);
 			productName = iosApp;
 			productReference = 257044F58ADF72B3DE347FEF /* Thousand.app */;
@@ -470,6 +473,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 274434202FBEA4140083F98E /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
 			productName = FirebaseCore;
+		};
+		27FAD9E130CA3E72009239F6 /* FirebaseFunctions */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 274434202FBEA4140083F98E /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseFunctions;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

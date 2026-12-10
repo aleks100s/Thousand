@@ -73,7 +73,6 @@ import com.alextos.thousand.presentation.menu.tutorial_game.TutorialGameViewMode
 import com.alextos.thousand.presentation.menu.MenuViewModel
 import com.alextos.thousand.presentation.menu.multiplayer.MultiplayerViewModel
 import com.alextos.thousand.presentation.menu.multiplayer.create_lobby.CreateLobbyViewModel
-import com.alextos.thousand.presentation.menu.multiplayer.lobby.LobbyViewModel
 import com.alextos.thousand.presentation.menu.multiplayer.multiplayer_game.MultiplayerGameViewModel
 import com.alextos.thousand.presentation.menu.multiplayer.player_profile.PlayerProfileViewModel
 import com.alextos.thousand.presentation.onboarding.OnboardingViewModel
@@ -135,7 +134,6 @@ fun appModule(
     viewModelOf(::MenuViewModel)
     viewModelOf(::MultiplayerViewModel)
     viewModelOf(::CreateLobbyViewModel)
-    viewModelOf(::LobbyViewModel)
     viewModelOf(::MultiplayerGameViewModel)
     viewModelOf(::PlayerProfileViewModel)
     viewModelOf(::DiceStatisticsViewModel)

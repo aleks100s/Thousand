@@ -10,7 +10,8 @@ data class LobbyState(
     val isHost: Boolean = false,
     val hostId: String = "",
     val isClosed: Boolean = false,
+    val isStarting: Boolean = false,
     val error: String? = null
 ) {
-    val isStartButtonEnabled: Boolean = isHost && players.count() > 1
+    val isStartButtonEnabled: Boolean = isHost && !isStarting && players.size > 1
 }

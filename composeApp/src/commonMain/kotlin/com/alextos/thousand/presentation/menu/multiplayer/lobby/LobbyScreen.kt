@@ -35,15 +35,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.alextos.thousand.common.Screen
 import com.alextos.thousand.application.invites.LobbyLinks
 import com.alextos.thousand.presentation.components.rememberTextShare
@@ -51,32 +48,9 @@ import com.alextos.thousand.presentation.components.AppButton
 import com.alextos.thousand.presentation.components.AppAlertDialog
 import com.alextos.thousand.presentation.components.AppButtonStyle
 import org.jetbrains.compose.resources.painterResource
-import org.koin.compose.viewmodel.koinViewModel
 import thousand.composeapp.generated.resources.Res
 import thousand.composeapp.generated.resources.content_copy_24px
 import thousand.composeapp.generated.resources.person_24px
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-@Suppress("DEPRECATION")
-fun LobbyScreen(
-    goBack: () -> Unit,
-    openGame: (String) -> Unit,
-) {
-    val viewModel: LobbyViewModel = koinViewModel()
-    val state by viewModel.state.collectAsStateWithLifecycle()
-
-    LaunchedEffect(viewModel) {
-        viewModel.events.collect { event ->
-            when (event) {
-                LobbyEvent.Disconnect -> goBack()
-                is LobbyEvent.StartGame -> openGame(event.gameID)
-            }
-        }
-    }
-
-    LobbyContent(state, goBack, viewModel::onAction)
-}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -126,7 +100,7 @@ internal fun LobbyContent(state: LobbyState, goBack: () -> Unit, onAction: (Lobb
         actions = {
             {
                 TextButton(
-                    enabled = state.lobbyId.isNotBlank(),
+                    enabled = state.lobbyId.isNotBlank() && !state.isStarting,
                     onClick = {
                         onAction(LobbyAction.LeaveGame)
                     },

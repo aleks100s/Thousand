@@ -156,12 +156,13 @@ private class FakeMultiplayerRepository : MultiplayerRepository {
         failure?.let { throw it }
         return joinResult?.await() ?: "resolved-key"
     }
-    override fun userLobbies(): Flow<List<Lobby>> = flowOf(emptyList())
     override fun userGames(): Flow<List<RemoteGame>> = flowOf(emptyList())
-    override suspend fun createLobby(gameSettings: GameSettings, player: User): String = error("Unused")
-    override fun connectToLobby(key: String): Flow<Lobby> = error("Unused")
+    override suspend fun createLobby(gameSettings: GameSettings, player: User, requestId: String): String = error("Unused")
     override suspend fun disconnectFromLobby(key: String) = Unit
     override suspend fun startGame(key: String) = Unit
+    override suspend fun leaveGame(key: String) = Unit
+    override suspend fun returnToGame(key: String) = Unit
+    override suspend fun rematch(key: String, roundId: String) = Unit
     override fun observeGame(key: String): Flow<RemoteGame> = error("Unused")
     override suspend fun sendReaction(gameKey: String, reaction: UserReaction) = Unit
     override suspend fun updateGame(game: RemoteGame) = Unit

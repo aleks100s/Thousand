@@ -1,12 +1,15 @@
 package com.alextos.thousand.presentation.menu.multiplayer.create_lobby
 
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.alextos.thousand.common.Screen
+import com.alextos.thousand.presentation.components.AppAlertDialog
 import com.alextos.thousand.presentation.components.GameSettingsView
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -25,6 +28,14 @@ fun CreateLobbyScreen(
                 is CreateLobbyEvent.OpenLobby -> openLobby(event.lobbyId)
             }
         }
+    }
+
+    state.error?.let { error ->
+        AppAlertDialog(
+            onDismissRequest = viewModel::dismissError,
+            text = { Text(error) },
+            confirmButton = { TextButton(onClick = viewModel::dismissError) { Text("ОК") } },
+        )
     }
 
     Screen(

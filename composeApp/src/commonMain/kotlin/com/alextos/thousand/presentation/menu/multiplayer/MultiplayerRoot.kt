@@ -5,7 +5,6 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.rememberNavController
 import com.alextos.thousand.common.horizontalTransition
 import com.alextos.thousand.presentation.menu.multiplayer.create_lobby.CreateLobbyScreen
-import com.alextos.thousand.presentation.menu.multiplayer.lobby.LobbyScreen
 import com.alextos.thousand.presentation.menu.multiplayer.multiplayer_game.MultiplayerGameScreen
 
 @Composable
@@ -28,61 +27,21 @@ fun MultiplayerRoot(
                 openCreateLobby = {
                     navController.navigate(MultiplayerRoute.CreateLobby)
                 },
-                openLobby = { lobbyId ->
-                    navController.navigate(
-                        MultiplayerRoute.Lobby(
-                            lobbyId
-                        )
-                    )
-                },
-                openGame = { gameId ->
-                    navController.navigate(
-                        MultiplayerRoute.MultiplayerGame(
-                            gameId
-                        )
-                    )
-                },
+                openGame = { key -> navController.navigate(MultiplayerRoute.Game(key)) },
             )
         }
         horizontalTransition<MultiplayerRoute.CreateLobby> {
             CreateLobbyScreen(
-                goBack = {
-                    navController.popBackStack()
-                },
-                openLobby = { lobbyId ->
-                    navController.navigate(
-                        MultiplayerRoute.Lobby(
-                            lobbyId
-                        )
-                    ) {
+                goBack = { navController.popBackStack() },
+                openLobby = { key ->
+                    navController.navigate(MultiplayerRoute.Game(key)) {
                         popUpTo(MultiplayerRoute.Multiplayer)
                     }
                 },
             )
         }
-        horizontalTransition<MultiplayerRoute.Lobby> {
-            LobbyScreen(
-                goBack = {
-                    navController.popBackStack()
-                },
-                openGame = { lobbyId ->
-                    navController.navigate(
-                        MultiplayerRoute.MultiplayerGame(
-                            gameId = lobbyId,
-                            fromLobby = true,
-                        )
-                    ) {
-                        popUpTo(MultiplayerRoute.Multiplayer)
-                    }
-                },
-            )
-        }
-        horizontalTransition<MultiplayerRoute.MultiplayerGame> {
-            MultiplayerGameScreen(
-                goBack = {
-                    navController.popBackStack()
-                },
-            )
+        horizontalTransition<MultiplayerRoute.Game> {
+            MultiplayerGameScreen(goBack = { navController.popBackStack() })
         }
     }
 }

@@ -11,7 +11,6 @@ class FinishRemoteGameUseCase(
         game: RemoteGame,
         onGamePersisted: suspend (FinishedGameSaveResult) -> Unit = {},
     ) {
-        if (!game.isFinished()) return
         val savedResult = multiplayerRepository.saveGameResult(game) ?: return
         onGamePersisted(savedResult)
     }

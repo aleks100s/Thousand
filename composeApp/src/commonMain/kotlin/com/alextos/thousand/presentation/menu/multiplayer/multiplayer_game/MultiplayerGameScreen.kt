@@ -1,6 +1,5 @@
 package com.alextos.thousand.presentation.menu.multiplayer.multiplayer_game
 
-import com.alextos.thousand.presentation.components.AppButtonStyle
 import com.alextos.thousand.presentation.components.AppButton
 import com.alextos.thousand.presentation.components.AppBottomSheet as ModalBottomSheet
 import androidx.compose.foundation.layout.Arrangement
@@ -13,7 +12,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -21,7 +19,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.backhandler.BackHandler
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.alextos.thousand.presentation.components.GameMessageBubble
@@ -30,10 +30,11 @@ import com.alextos.thousand.presentation.components.GameStandingsDialog
 import com.alextos.thousand.presentation.components.GameView
 import com.alextos.thousand.presentation.menu.play_game.components.GameSettingsSheet
 import com.alextos.thousand.presentation.menu.game_rules.GameRulesContent
-import com.alextos.thousand.presentation.menu.achievements.AchievementCapsuleInResultDialog
+import com.alextos.thousand.presentation.menu.multiplayer.lobby.LobbyAction
+import com.alextos.thousand.presentation.menu.multiplayer.lobby.LobbyContent
 import org.koin.compose.viewmodel.koinViewModel
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalComposeUiApi::class)
 @Composable
 fun MultiplayerGameScreen(
     goBack: () -> Unit,
@@ -49,18 +50,14 @@ fun MultiplayerGameScreen(
 
     fun leaveGame() {
         viewModel.onAction(MultiplayerGameAction.LeaveGameScreen)
-        goBack()
     }
 
-    DisposableEffect(viewModel) {
-        onDispose {
-            viewModel.onAction(MultiplayerGameAction.LeaveGameScreen)
-        }
-    }
+    BackHandler(enabled = state.lobby == null && state.error == null, onBack = ::leaveGame)
 
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {
+                MultiplayerGameEvent.LeftGame -> goBack()
                 is MultiplayerGameEvent.ShowMessage -> {
                     messages.add(
                         GameMessageBubble(
@@ -80,7 +77,7 @@ fun MultiplayerGameScreen(
 
     if (state.error != null) {
         ModalBottomSheet(
-            onDismissRequest = ::leaveGame
+            onDismissRequest = goBack
         ) {
             Column(
                 modifier = Modifier
@@ -91,7 +88,7 @@ fun MultiplayerGameScreen(
             ) {
                 Text(state.error ?: "")
 
-                AppButton(onClick = ::leaveGame) {
+                AppButton(onClick = goBack) {
                     Text("Выйти в меню")
                 }
             }
@@ -126,6 +123,26 @@ fun MultiplayerGameScreen(
                 }
             }
         }
+    }
+
+    state.lobby?.let { lobby ->
+        LobbyContent(lobby, goBack) { action ->
+            when (action) {
+                LobbyAction.LeaveGame -> leaveGame()
+                LobbyAction.StartGame -> viewModel.onAction(MultiplayerGameAction.StartGame)
+            }
+        }
+        return
+    }
+
+    state.result?.let { result ->
+        MultiplayerGameResultsScreen(
+            result = result,
+            actionsEnabled = !state.isStartingRematch && !state.isLeaving,
+            goBack = ::leaveGame,
+            onRematch = { viewModel.onAction(MultiplayerGameAction.Rematch) },
+        )
+        return
     }
 
     val game = state.gameState.game
@@ -182,50 +199,6 @@ fun MultiplayerGameScreen(
             }
         }
     }
-
-    state.gameResultSheet?.let { gameResultSheet ->
-        ModalBottomSheet(
-            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-            onDismissRequest = {
-                viewModel.onAction(MultiplayerGameAction.DismissGameResultSheet)
-            },
-        ) {
-            AchievementCapsuleInResultDialog()
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                Text(
-                    text = if (gameResultSheet.isCurrentUser) "Победа" else "Поражение",
-                    style = MaterialTheme.typography.titleLarge,
-                )
-
-                Text(
-                    text = "Победил ${gameResultSheet.winnerName}",
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-
-                AppButton(
-                    modifier = Modifier.fillMaxWidth(),
-                    onClick = {
-                        viewModel.onAction(MultiplayerGameAction.Rematch)
-                    },
-                ) {
-                    Text(if (gameResultSheet.isCurrentUser) "Сыграть еще раз" else "Реванш")
-                }
-
-                AppButton(style = AppButtonStyle.Secondary,
-                    modifier = Modifier.fillMaxWidth(),
-                    onClick = ::leaveGame,
-                ) {
-                    Text("Выйти из игры")
-                }
-            }
-        }
-    }
-
 }
 
 private val MultiplayerGameReactions = listOf("😆", "😡", "😢", "😮", "👋", "😑", "👍", "👎", "🔥")

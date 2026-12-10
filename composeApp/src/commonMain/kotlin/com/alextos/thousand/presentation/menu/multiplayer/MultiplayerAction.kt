@@ -8,6 +8,7 @@ sealed interface MultiplayerAction {
         MultiplayerAction
     data class UpdateLobbyId(val value: String) :
         MultiplayerAction
+    data object DismissCommandError : MultiplayerAction
     data object RetryConnection : MultiplayerAction
     data object JoinLobby : MultiplayerAction
     data class DeleteGame(val key: String) :

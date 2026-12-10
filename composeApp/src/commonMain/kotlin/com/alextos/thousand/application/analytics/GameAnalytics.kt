@@ -3,7 +3,6 @@ package com.alextos.thousand.application.analytics
 import com.alextos.thousand.data.local.KeyValueStorage
 import com.alextos.thousand.domain.models.AchievementId
 import com.alextos.thousand.domain.models.Game
-import com.alextos.thousand.domain.models.Lobby
 import com.alextos.thousand.domain.models.RemoteGame
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
@@ -92,7 +91,7 @@ class GameAnalytics(
             failureReason?.let { put("failure_reason", it) }
         })
 
-    fun lobbyGameStarted(lobby: Lobby) = logger.logEvent("lobby_game_started", buildMap {
+    fun lobbyGameStarted(lobby: RemoteGame) = logger.logEvent("lobby_game_started", buildMap {
         put("player_count", lobby.players.size)
         lobby.createdAt?.let { (Clock.System.now() - it).inWholeSeconds }
             ?.takeIf { it >= 0 }?.let { put("lobby_wait_sec", it) }

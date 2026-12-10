@@ -10,9 +10,11 @@ import com.alextos.thousand.domain.models.DiceRoll
 import com.alextos.thousand.domain.models.Die
 import com.alextos.thousand.domain.models.Game
 import com.alextos.thousand.domain.models.RemoteGame
+import com.alextos.thousand.domain.models.RemoteGameStatus
 import com.alextos.thousand.domain.models.RollAbility
 import com.alextos.thousand.domain.models.Turn
 import com.alextos.thousand.domain.models.UserReaction
+import com.alextos.thousand.domain.repository.LobbyNotFoundException
 import com.alextos.thousand.domain.repository.MultiplayerRepository
 import com.alextos.thousand.domain.service.GamePresenceObserver
 import com.alextos.thousand.domain.service.GamePresenceObserverDelegate
@@ -34,6 +36,7 @@ import com.alextos.thousand.domain.usecase.game.server.GameStatus
 import com.alextos.thousand.domain.usecase.user.GetAllUsersUseCase
 import com.alextos.thousand.domain.models.UserKind
 import com.alextos.thousand.presentation.menu.multiplayer.MultiplayerRoute
+import com.alextos.thousand.presentation.menu.multiplayer.lobby.LobbyState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -48,7 +51,7 @@ import kotlinx.coroutines.launch
 
 class MultiplayerGameViewModel(
     savedStateHandle: SavedStateHandle,
-    shakeDeviceObserver: ShakeDeviceObserver,
+    private val shakeDeviceObserver: ShakeDeviceObserver,
     private val gamePresenceObserver: GamePresenceObserver,
     private val accountService: NativeAccountService,
     private val multiplayerRepository: MultiplayerRepository,
@@ -64,8 +67,7 @@ class MultiplayerGameViewModel(
     private val getAllUsersUseCase: GetAllUsersUseCase,
     private val analytics: GameAnalytics,
 ) : ViewModel(), ShakeDeviceObserverDelegate, GamePresenceObserverDelegate {
-    private val route = savedStateHandle.toRoute<MultiplayerRoute.MultiplayerGame>()
-    private val gameId = route.gameId
+    private val gameId = savedStateHandle.toRoute<MultiplayerRoute.Game>().key
 
     private val _state = MutableStateFlow(MultiplayerGameState(gameCode = gameId))
     val state: StateFlow<MultiplayerGameState> = _state.asStateFlow()
@@ -76,7 +78,7 @@ class MultiplayerGameViewModel(
     private var rollBlocked = false
     private var remoteGame: RemoteGame? = null
     private var pendingGameFinish: RemoteGame? = null
-    private var pendingRematchRoundId: String? = null
+    private var hasReturned = false
     private var isUserAwayFromGame = false
     private val shownReactionIds = mutableSetOf<String>()
 
@@ -84,23 +86,56 @@ class MultiplayerGameViewModel(
         shakeDeviceObserver.delegate = this
         gamePresenceObserver.delegate = this
         viewModelScope.launch {
-            multiplayerRepository
-                .observeGame(gameId)
+            multiplayerRepository.observeGame(gameId)
                 .catch { error ->
-                    _state.update {
-                        it.copy(error = error.message)
+                    _state.update { state ->
+                        val lobby = state.lobby
+                        if (error is LobbyNotFoundException && lobby != null) {
+                            state.copy(lobby = lobby.copy(isClosed = true))
+                        } else {
+                            state.copy(error = error.message ?: "Не удалось открыть игру")
+                        }
                     }
                 }
                 .collect { game ->
                     val previous = remoteGame
-                    if (previous == null) {
-                        updateCurrentUserPresence(true)
+                    if (game.status == RemoteGameStatus.WAITING) {
+                        remoteGame = game
+                        _state.update {
+                            it.copy(
+                                lobby = LobbyState(
+                                    lobbyId = game.displayCode,
+                                    gameSettings = game.settings,
+                                    players = game.players.map { player -> player.user },
+                                    hostId = game.host,
+                                    isHost = game.host == accountService.userId.value,
+                                    isStarting = it.lobby?.isStarting == true,
+                                ),
+                            )
+                        }
+                        return@collect
+                    }
+                    if (!hasReturned) {
+                        try {
+                            multiplayerRepository.returnToGame(gameId)
+                            hasReturned = true
+                            if (isUserAwayFromGame) updateCurrentUserPresence(false)
+                        } catch (error: CancellationException) {
+                            throw error
+                        } catch (error: Exception) {
+                            _state.update { it.copy(error = error.message ?: "Не удалось войти в игру") }
+                            return@collect
+                        }
                     }
                     showMessagesIfNeeded(previous, game)
                     showReactionIfNeeded(game.reaction)
                     handleGameUpdate(game)
-                    if (previous == null || (previous.isFinished() && !game.isFinished())) {
+                    val enteredGame = previous == null || previous.status == RemoteGameStatus.WAITING
+                    if (enteredGame || previous.status == RemoteGameStatus.FINISHED) {
                         viewModelScope.launch { publishDiceSkin() }
+                    }
+                    if (previous?.status == RemoteGameStatus.WAITING && game.host == accountService.userId.value) {
+                        analytics.lobbyGameStarted(game)
                     }
                     trackObservedGame(previous, game)
                     checkObservedAchievements(previous, game)
@@ -121,7 +156,7 @@ class MultiplayerGameViewModel(
         }
 
         isUserAwayFromGame = true
-        updateCurrentUserPresence(isOnline = false)
+        if (hasReturned && !state.value.isLeaving) updateCurrentUserPresence(isOnline = false)
     }
 
     override fun userDidReturnToGame() {
@@ -130,22 +165,25 @@ class MultiplayerGameViewModel(
         }
 
         isUserAwayFromGame = false
-        updateCurrentUserPresence(isOnline = true)
-        viewModelScope.launch { publishDiceSkin() }
+        if (hasReturned && !state.value.isLeaving) {
+            updateCurrentUserPresence(isOnline = true)
+            viewModelScope.launch { publishDiceSkin() }
+        }
     }
 
     override fun onCleared() {
         if (gamePresenceObserver.delegate === this) {
             gamePresenceObserver.delegate = null
         }
+        if (shakeDeviceObserver.delegate === this) shakeDeviceObserver.delegate = null
         super.onCleared()
     }
 
     fun onAction(action: MultiplayerGameAction) {
         when (action) {
             MultiplayerGameAction.Rematch -> rematch()
-            MultiplayerGameAction.DismissGameResultSheet -> dismissGameResultSheet()
-            MultiplayerGameAction.LeaveGameScreen -> gamePresenceObserver.notifyUserLeftGame()
+            MultiplayerGameAction.StartGame -> startGame()
+            MultiplayerGameAction.LeaveGameScreen -> leaveGame()
             is MultiplayerGameAction.SendGameAction -> reduceGameAction(action.action)
             is MultiplayerGameAction.SendReaction -> sendReaction(action.reaction)
             is MultiplayerGameAction.ToggleNotifications -> toggleNotifications(action.isEnabled)
@@ -187,14 +225,14 @@ class MultiplayerGameViewModel(
             rollBlocked = game.currentRoll != null
         }
         remoteGame = game
-        val actualGame = remoteGame ?: game
-        val gameState = mapToGameState(actualGame)
         _state.update {
             it.copy(
-                isHost = actualGame.host == accountService.userId.value,
-                gameCode = actualGame.displayCode,
-                gameState = gameState,
-                gameResultSheet = actualGame.finishedGameResultSheet(),
+                isHost = game.host == accountService.userId.value,
+                gameCode = game.displayCode,
+                gameState = mapToGameState(game),
+                lobby = null,
+                result = game.results(),
+                error = null,
             )
         }
     }
@@ -240,7 +278,7 @@ class MultiplayerGameViewModel(
 
     private suspend fun publishDiceSkin() {
         val game = remoteGame ?: return
-        if (game.isFinished()) return
+        if (game.status != RemoteGameStatus.IN_PROGRESS) return
         val player = game.players.firstOrNull { it.user.id == accountService.userId.value } ?: return
 
         try {
@@ -255,69 +293,71 @@ class MultiplayerGameViewModel(
         }
     }
 
-    private fun RemoteGame.finishedGameResultSheet(): MultiplayerGameResultSheetUi? {
-        if (isFinished().not()) {
-            return null
-        }
-
+    private fun RemoteGame.results(): MultiplayerGameResultUi? {
+        if (!isFinished()) return null
         val winner = players.firstOrNull { it.isWinner } ?: return null
-        val currentUserId = accountService.userId.value
-        return MultiplayerGameResultSheetUi(
-            winnerName = winner.user.name,
-            isCurrentUser = winner.user.id == currentUserId,
+        return MultiplayerGameResultUi(
+            winner = winner,
+            otherPlayers = players.filterNot { it.isWinner }.sortedByDescending { it.currentScore },
+            isCurrentUserWinner = winner.user.id == accountService.userId.value,
         )
     }
 
-    private fun rematch() {
-        if (pendingGameFinish != null || pendingRematchRoundId != null) return
+    private fun startGame() {
+        val lobby = state.value.lobby ?: return
+        if (!lobby.isStartButtonEnabled || state.value.isLeaving) return
+        _state.update { it.copy(lobby = lobby.copy(isStarting = true)) }
         viewModelScope.launch {
-            val remoteGame = remoteGame ?: return@launch
-            val players = remoteGame.players.map { player ->
-                player.copy(
-                    currentScore = 0,
-                    isWinner = false,
-                    boltCount = 0,
-                    hasPassedStartLimit = false,
-                )
-            }
-
-            rollBlocked = false
-            _state.update {
-                it.copy(
-                    gameResultSheet = null
-                )
-            }
-            val resetGame = remoteGame.copy(
-                players = players,
-                currentPlayerIndex = 0,
-                currentTurn = emptyList(),
-                currentRoll = null,
-                rollAbility = RollAbility.REQUIRED,
-                buttons = determineAvailableButtons(
-                    currentPlayer = players.firstOrNull(),
-                    isFirstRoll = true,
-                    isGameOver = false,
-                    rollAbility = RollAbility.REQUIRED,
-                    isTutorial = false,
-                ),
-                messagesToShow = emptyList(),
-            )
-
-            val rematch = resetGame.startAchievementRound(isRematch = true)
-            pendingRematchRoundId = rematch.achievementTurn?.roundId
             try {
-                if (updateRemote(rematch)) {
-                    accountService.userId.value?.let { analytics.onlineGameStarted(rematch, it) }
-                }
-            } finally {
-                pendingRematchRoundId = null
+                multiplayerRepository.startGame(gameId)
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                _state.update { it.copy(lobby = it.lobby?.copy(isStarting = false)) }
+                _events.emit(MultiplayerGameEvent.Error(error.message ?: "Не удалось начать игру"))
             }
         }
     }
 
-    private fun dismissGameResultSheet() {
-        _state.update {
-            it.copy(gameResultSheet = null)
+    private fun leaveGame() {
+        if (state.value.isLeaving || state.value.lobby?.isStarting == true) return
+        _state.update { it.copy(isLeaving = true) }
+        viewModelScope.launch {
+            try {
+                val game = remoteGame
+                if (state.value.error == null && state.value.lobby?.isClosed != true && game != null) {
+                    if (game.status == RemoteGameStatus.WAITING) {
+                        multiplayerRepository.disconnectFromLobby(gameId)
+                    } else {
+                        multiplayerRepository.leaveGame(gameId)
+                    }
+                }
+                _events.emit(MultiplayerGameEvent.LeftGame)
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                _events.emit(MultiplayerGameEvent.Error(error.message ?: "Не удалось выйти из игры"))
+            } finally {
+                _state.update { it.copy(isLeaving = false) }
+            }
+        }
+    }
+
+    private fun rematch() {
+        val game = remoteGame ?: return
+        val roundId = game.achievementTurn?.roundId ?: return
+        if (!game.isFinished() || state.value.isStartingRematch || state.value.isLeaving) return
+        _state.update { it.copy(isStartingRematch = true) }
+        viewModelScope.launch {
+            try {
+                multiplayerRepository.rematch(gameId, roundId)
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                _events.emit(MultiplayerGameEvent.Error(error.message ?: "Не удалось начать реванш"))
+            } finally {
+                _state.update { it.copy(isStartingRematch = false) }
+            }
         }
     }
 
@@ -345,7 +385,7 @@ class MultiplayerGameViewModel(
     }
 
     private fun applyDiceRoll(dice: List<Die>) {
-        if (pendingGameFinish != null || rollBlocked || state.value.gameState.rollAbility == RollAbility.UNAVAILABLE) return
+        if (state.value.isLeaving || pendingGameFinish != null || rollBlocked || state.value.gameState.rollAbility == RollAbility.UNAVAILABLE) return
         val rawResult = calculateDiceRollScore(dice)
         val currentPlayer = remoteGame?.currentPlayer() ?: return
         val roll = DiceRoll(
@@ -391,7 +431,7 @@ class MultiplayerGameViewModel(
     }
 
     private suspend fun finishTurn() {
-        if (pendingGameFinish != null || rollBlocked || GameButton.FINISH_TURN !in state.value.gameState.buttons) return
+        if (state.value.isLeaving || pendingGameFinish != null || rollBlocked || GameButton.FINISH_TURN !in state.value.gameState.buttons) return
         val remoteGame = remoteGame ?: return
         val game = Game(settings = remoteGame.settings, players = remoteGame.players.map { it.copy() })
         val player = game.players.getOrNull(remoteGame.currentPlayerIndex) ?: return
@@ -409,7 +449,7 @@ class MultiplayerGameViewModel(
 
         when (updateGame(game, turn, skipSaving = true)) {
             GameStatus.ONGOING -> continueGame(game, messages, turn)
-            GameStatus.FINISHED -> finishGame(game, messages, turn)
+            GameStatus.FINISHED -> finishGame(messages, turn)
         }
     }
 
@@ -438,20 +478,9 @@ class MultiplayerGameViewModel(
         }
     }
 
-    private suspend fun finishGame(game: Game, messages: List<String>, turn: Turn) {
-        val remoteGame = remoteGame ?: return
-        finishRemote(
-            remoteGame.copy(
-                players = game.players,
-                rollAbility = RollAbility.UNAVAILABLE,
-                currentRoll = null,
-                currentTurn = emptyList(),
-                currentPlayerIndex = -1,
-                buttons = emptyList(),
-                messagesToShow = messages,
-                reaction = null,
-            ).withCompletedAchievementTurn(turn, nextPlayerIndex = -1),
-        )
+    private suspend fun finishGame(messages: List<String>, turn: Turn) {
+        val game = remoteGame ?: return
+        finishRemote(game.copy(messagesToShow = messages).withCompletedAchievementTurn(turn, nextPlayerIndex = -1))
     }
 
     private fun toggleNotifications(isEnabled: Boolean) {
@@ -533,14 +562,9 @@ class MultiplayerGameViewModel(
         }
 
         val roundId = game.achievementTurn?.roundId
-        val previousRoundId = previous?.achievementTurn?.roundId
-        val newRound = previous != null && (previous.isFinished() ||
-            (roundId != null && roundId != previousRoundId &&
-                (previousRoundId != null || game.achievementTurn.isRematch)))
-        if ((previous == null && route.fromLobby) || newRound) {
-            if (pendingRematchRoundId == null || pendingRematchRoundId != roundId) {
-                analytics.onlineGameStarted(game, accountId, isRematch = newRound || game.achievementTurn?.isRematch == true)
-            }
+        val newRound = previous != null && roundId != null && roundId != previous.achievementTurn?.roundId
+        if (newRound) {
+            analytics.onlineGameStarted(game, accountId, isRematch = game.achievementTurn.isRematch)
         } else if (previous == null) {
             analytics.onlineGameResumed(game, accountId)
         }
@@ -548,7 +572,7 @@ class MultiplayerGameViewModel(
 
     private suspend fun checkObservedAchievements(previous: RemoteGame?, game: RemoteGame) {
         val turn = game.achievementTurn ?: return
-        if (game.isFinished() && (game.finishedAt == null || pendingGameFinish != null)) return
+        if (turn.number == 0 || (game.isFinished() && (game.finishedAt == null || pendingGameFinish != null))) return
 
         checkAchievements { accountId ->
             if (game.finishedAt != null) {

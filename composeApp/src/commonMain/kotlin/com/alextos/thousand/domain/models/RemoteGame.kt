@@ -20,12 +20,11 @@ data class RemoteGame(
     val achievementTurn: RemoteAchievementTurn? = null,
     val lastGameplayAt: Instant? = null,
     val lobbyCode: String = "",
+    val status: RemoteGameStatus = RemoteGameStatus.IN_PROGRESS,
+    val createdAt: Instant? = null,
 ) {
     val displayCode: String
         get() = lobbyCode.ifBlank { id.takeIf { it != 0L }?.toString().orEmpty() }
-
-    fun startAchievementRound(isRematch: Boolean = false): RemoteGame =
-        copy(achievementTurn = RemoteAchievementTurn.newRound().copy(isRematch = isRematch))
 
     fun withCompletedAchievementTurn(turn: Turn, nextPlayerIndex: Int): RemoteGame {
         val previous = achievementTurn
@@ -46,6 +45,12 @@ data class RemoteGame(
         )
     }
 
-    fun isFinished(): Boolean = players.any { it.isWinner }
-    fun currentPlayer() = players.getOrNull(currentPlayerIndex)
+    fun isFinished(): Boolean = status == RemoteGameStatus.FINISHED
+    fun currentPlayer() = players.getOrNull(currentPlayerIndex).takeIf { status == RemoteGameStatus.IN_PROGRESS }
+}
+
+enum class RemoteGameStatus {
+    WAITING,
+    IN_PROGRESS,
+    FINISHED,
 }

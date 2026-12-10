@@ -1,73 +1,54 @@
 package com.alextos.thousand.data.mappers.firebase
 
-import com.alextos.thousand.domain.models.Player
+import com.alextos.thousand.domain.models.RemoteGameStatus
 import com.alextos.thousand.domain.models.RemoteAchievementTurn
 import com.alextos.thousand.domain.models.RemoteGame
 import com.alextos.thousand.domain.models.UserReaction
 import kotlin.time.Instant
 
 object FirebaseGameMapper {
-    fun dictionary(from: RemoteGame): Map<String, Any> = from.toFirebaseMap()
-
-    fun creationDictionary(from: RemoteGame): Map<String, Any> =
-        dictionary(from) + ("lobbyCode" to from.lobbyCode)
-
-    fun playerUpdates(from: RemoteGame): Map<String, Any> = buildMap {
-        // Update score fields without replacing a player's independently written skin.
-        from.players.forEach { player ->
-            val path = player.firebasePath
-            player.toFirebaseProgressMap().forEach { (field, value) -> put("$path/$field", value) }
+    fun roundUpdates(from: RemoteGame): Map<String, Any?> {
+        val turn = requireNotNull(from.achievementTurn)
+        val round = buildMap {
+            put("progress", from.players.associate { it.id.toString() to it.toFirebaseProgressMap() })
+            put("currentPlayerIndex", from.currentPlayerIndex)
+            put("currentTurn", from.currentTurn.map { it.toFirebaseMap() })
+            put("rollAbility", from.rollAbility.name)
+            put("buttons", from.buttons.map { it.name })
+            put("messagesToShow", from.messagesToShow)
+            put("achievementTurn", turn.toFirebaseMap())
+            from.currentRoll?.let { put("currentRoll", it.toFirebaseMap()) }
         }
+        return mapOf(
+            "rounds/${turn.roundId}" to round,
+            "lastGameplayAt" to mapOf(".sv" to "timestamp"),
+        )
     }
 
     fun diceSkinPath(game: RemoteGame, userId: String): String? =
-        game.players.firstOrNull { it.user.id == userId }?.let { "${it.firebasePath}/diceSkin" }
+        game.players.firstOrNull { it.user.id == userId }?.let { "players/${it.id}/diceSkin" }
 
     fun reactionDictionary(from: UserReaction): Map<String, Any> = from.toFirebaseMap()
 
     fun game(from: Any?, key: String?): RemoteGame? = from.asFirebaseMap()?.toFirebaseGame(key)
 }
 
-private val Player.firebasePath: String get() = "players/$id"
-
-internal fun RemoteGame.toFirebaseMap(): Map<String, Any> =
-    buildMap {
-        put("lastGameplayAt", mapOf(".sv" to "timestamp"))
-        put("id", id)
-        put("settings", settings.toFirebaseMap())
-        put("players", players.map { player -> player.toFirebaseMap() })
-        put("host", host)
-        put("memberIds", players.mapIndexed { index, player -> player.user.id to index.toString() }.toMap())
-        put("currentTurn", currentTurn.map { roll -> roll.toFirebaseMap() })
-        put("rollAbility", rollAbility.name)
-        put("buttons", buttons.map { button -> button.name })
-        put("messagesToShow", messagesToShow)
-        put("currentPlayerIndex", currentPlayerIndex)
-        put("onlinePlayerIds", onlinePlayerIds.associateWith { true })
-
-        achievementTurn?.let { turn ->
-            put("achievementTurn", turn.toFirebaseMap())
-        }
-
-        reaction?.let { reaction ->
-            put("reaction", reaction.toFirebaseMap())
-        }
-
-        currentRoll?.let { roll ->
-            put("currentRoll", roll.toFirebaseMap())
-        }
+private fun Map<*, *>.toFirebaseGame(key: String?): RemoteGame? {
+    val status = RemoteGameStatus.entries.firstOrNull { it.name == string("status") } ?: return null
+    val roundId = string("roundId")
+    val round = if (status == RemoteGameStatus.WAITING) {
+        emptyMap<String, Any>()
+    } else {
+        val rounds = get("rounds").asFirebaseMap()
+        rounds?.get(roundId).asFirebaseMap() ?: return null
     }
-
-internal fun Map<*, *>.toFirebaseGame(key: String?): RemoteGame {
+    val progress = round["progress"].asFirebaseKeyedMaps().toMap()
     val players = get("players").asFirebaseKeyedMaps().map { (slot, player) ->
-        // Older iOS games stored the same player id in every slot.
-        player.toFirebasePlayer(slotId = slot.toLongOrNull())
+        val stats = progress[slot].orEmpty()
+        (player + stats).toFirebasePlayer(slotId = slot.toLongOrNull())
     }
-    val currentPlayerIndex = int("currentPlayerIndex") ?: 0
-    // Older clients can leave a previous finish timestamp behind after a rematch.
-    val finishedAt = long("finishedAt")?.takeIf {
-        currentPlayerIndex == -1 && it == long("lastGameplayAt")
-    }
+    val currentPlayerIndex = round.int("currentPlayerIndex") ?: -1
+    val finishedAt = long("finishedAt")?.takeIf { status == RemoteGameStatus.FINISHED }
 
     return RemoteGame(
         id = long("id") ?: 0L,
@@ -76,29 +57,21 @@ internal fun Map<*, *>.toFirebaseGame(key: String?): RemoteGame {
         host = string("host").orEmpty(),
         key = key.orEmpty(),
         lobbyCode = string("lobbyCode").orEmpty(),
+        status = status,
+        createdAt = long("createdAt")?.let(Instant::fromEpochMilliseconds),
         currentPlayerIndex = currentPlayerIndex,
-        currentTurn = get("currentTurn").asFirebaseMapList().map { roll -> roll.toFirebaseDiceRoll() },
-        currentRoll = get("currentRoll").asFirebaseMap()?.toFirebaseDiceRoll(),
-        rollAbility = get("rollAbility").toFirebaseRollAbility(),
-        buttons = when (val value = get("buttons")) {
-            is List<*> -> value.mapNotNull { item -> item.toFirebaseGameButton() }
-            is Map<*, *> -> value.entries
-                .sortedWith(
-                    compareBy<Map.Entry<*, *>> { entry -> entry.key.toString().toIntOrNull() ?: Int.MAX_VALUE }
-                        .thenBy { entry -> entry.key.toString() },
-                )
-                .mapNotNull { entry -> entry.value.toFirebaseGameButton() }
-            else -> emptyList()
-        },
-        messagesToShow = get("messagesToShow").asFirebaseStringList(),
+        currentTurn = round["currentTurn"].asFirebaseMapList().map { it.toFirebaseDiceRoll() },
+        currentRoll = round["currentRoll"].asFirebaseMap()?.toFirebaseDiceRoll(),
+        rollAbility = round["rollAbility"].toFirebaseRollAbility(),
+        buttons = round["buttons"].asFirebaseStringList().mapNotNull { it.toFirebaseGameButton() },
+        messagesToShow = round["messagesToShow"].asFirebaseStringList(),
         reaction = get("reaction").toFirebaseUserReaction(),
         onlinePlayerIds = get("onlinePlayerIds").asFirebaseOnlinePlayerIds(),
         finishedAt = finishedAt?.let(Instant::fromEpochMilliseconds),
         lastGameplayAt = long("lastGameplayAt")?.let(Instant::fromEpochMilliseconds),
-        achievementTurn = get("achievementTurn").asFirebaseMap()
-            ?.takeIf { currentPlayerIndex >= 0 || (finishedAt != null && it.long("finishedAt") == finishedAt) }
+        achievementTurn = round["achievementTurn"].asFirebaseMap()
             ?.toAchievementTurn()
-            ?.takeIf { it.nextPlayerIndex == currentPlayerIndex },
+            ?.takeIf { it.roundId == roundId && it.nextPlayerIndex == currentPlayerIndex },
     )
 }
 

@@ -1,5 +1,6 @@
 package com.alextos.thousand.domain.usecase
 
+import com.alextos.thousand.domain.models.RemoteGameStatus
 import com.alextos.thousand.domain.repository.GameRepository
 import com.alextos.thousand.domain.repository.MultiplayerRepository
 import com.alextos.thousand.domain.service.NativeAccountService
@@ -23,18 +24,15 @@ class DeletePlayerProfileUseCase(
     }
 
     private suspend fun deleteOwnedOnlineData(userId: String) {
-        multiplayerRepository.userLobbies()
-            .first()
-            .filter { lobby -> lobby.host == userId }
-            .forEach { lobby ->
-                multiplayerRepository.disconnectFromLobby(lobby.key)
-            }
-
         multiplayerRepository.userGames()
             .first()
             .filter { game -> game.host == userId }
             .forEach { game ->
-                multiplayerRepository.deleteGame(game.key)
-        }
+                if (game.status == RemoteGameStatus.WAITING) {
+                    multiplayerRepository.disconnectFromLobby(game.key)
+                } else {
+                    multiplayerRepository.deleteGame(game.key)
+                }
+            }
     }
 }
