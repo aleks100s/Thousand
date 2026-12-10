@@ -97,7 +97,7 @@ internal fun CreateGameContent(state: CreateGameState, onAction: (CreateGameActi
             onDismissRequest = { onAction(CreateGameAction.CancelDeletePlayer) },
             containerColor = AppColors.Sheet, titleContentColor = AppColors.TextPrimary, textContentColor = AppColors.TextSecondary,
             title = { Text("Удалить игрока?") },
-            text = { Text("Игрок «${user.name}» будет удалён из списка локальных игроков.") },
+            text = { Text("Игрок «${user.name}» и все партии с его участием будут удалены вместе с историей и статистикой этих партий для всех участников. Это действие нельзя отменить.") },
             confirmButton = { TextButton(onClick = { onAction(CreateGameAction.ConfirmDeletePlayer) }) { Text("Удалить", color = AppColors.Danger) } },
             dismissButton = { TextButton(onClick = { onAction(CreateGameAction.CancelDeletePlayer) }) { Text("Отмена", color = AppColors.TextSecondary) } },
         )

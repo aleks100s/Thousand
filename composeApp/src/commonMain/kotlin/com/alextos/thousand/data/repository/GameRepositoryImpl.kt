@@ -67,7 +67,13 @@ class GameRepositoryImpl(
     }
 
     override suspend fun deleteUser(userId: String) {
-        userDao.delete(userId)
+        database.useWriterConnection { transactor ->
+            transactor.immediateTransaction {
+                turnEffectDao.deleteForUserGames(userId)
+                gameDao.deleteForUser(userId)
+                userDao.delete(userId)
+            }
+        }
     }
 
     override suspend fun clearLocalData() {

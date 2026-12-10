@@ -17,6 +17,9 @@ interface GameDao {
     @Query("DELETE FROM games")
     suspend fun deleteAll()
 
+    @Query("DELETE FROM games WHERE id IN (SELECT gameId FROM players WHERE userId = :userId)")
+    suspend fun deleteForUser(userId: String)
+
     @Transaction
     @Query("SELECT * FROM games")
     fun getAllGames(): Flow<List<GameWithRelations>>
