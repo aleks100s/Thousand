@@ -86,6 +86,11 @@ class MultiplayerGameViewModel(
     init {
         shakeDeviceObserver.delegate = this
         gamePresenceObserver.delegate = this
+        observeGame()
+    }
+
+    private fun observeGame() {
+        _state.update { it.copy(error = null) }
         viewModelScope.launch {
             multiplayerRepository.observeGame(gameId)
                 .catch { error ->
@@ -389,8 +394,18 @@ class MultiplayerGameViewModel(
             is GameAction.ApplyRoll -> applyDiceRoll(action.dice)
             GameAction.FinishRoll -> finishRoll()
             GameAction.FinishTurn -> {
+                if (state.value.isSavingAction || state.value.isLeaving || rollBlocked) return
+                _state.update { it.copy(isSavingAction = true) }
                 viewModelScope.launch {
-                    finishTurn()
+                    try {
+                        finishTurn()
+                    } catch (error: CancellationException) {
+                        throw error
+                    } catch (error: Exception) {
+                        _events.emit(MultiplayerGameEvent.Error(error.message ?: "Не удалось завершить ход"))
+                    } finally {
+                        _state.update { it.copy(isSavingAction = false) }
+                    }
                 }
             }
             GameAction.BotTurn -> Unit
@@ -399,7 +414,7 @@ class MultiplayerGameViewModel(
 
     private fun rollDice() {
         viewModelScope.launch {
-            if (state.value.gameState.rollAbility != RollAbility.UNAVAILABLE && rollBlocked.not()) {
+            if (!state.value.isSavingAction && state.value.gameState.rollAbility != RollAbility.UNAVAILABLE && rollBlocked.not()) {
                 val count = state.value.gameState.rollAbility.count
                 applyDiceRoll(rollTheDice(count))
             }
@@ -407,7 +422,7 @@ class MultiplayerGameViewModel(
     }
 
     private fun applyDiceRoll(dice: List<Die>) {
-        if (state.value.isLeaving || pendingGameFinish != null || rollBlocked || state.value.gameState.rollAbility == RollAbility.UNAVAILABLE) return
+        if (state.value.isLeaving || state.value.isSavingAction || pendingGameFinish != null || rollBlocked || state.value.gameState.rollAbility == RollAbility.UNAVAILABLE) return
         val rawResult = calculateDiceRollScore(dice)
         val currentPlayer = remoteGame?.currentPlayer() ?: return
         val roll = DiceRoll(
@@ -431,6 +446,7 @@ class MultiplayerGameViewModel(
             messagesToShow = emptyList()
         ) ?: return
 
+        _state.update { it.copy(isSavingAction = true) }
         viewModelScope.launch {
             try {
                 publishDiceSkin()
@@ -441,6 +457,8 @@ class MultiplayerGameViewModel(
                 rollBlocked = false
                 _events.emit(MultiplayerGameEvent.Error(e.message ?: "Ошибка при обновлении игры"))
                 return@launch
+            } finally {
+                _state.update { it.copy(isSavingAction = false) }
             }
             checkAchievements { accountId ->
                 achievementService.onOnlineRollSaved(currentPlayer.user.id, accountId, roll, currentTurn.size)
@@ -517,28 +535,22 @@ class MultiplayerGameViewModel(
         }
 
         val remoteGame = remoteGame ?: return
-        val currentUserId = accountService.userId.value ?: return
+        _state.update { it.copy(isReactionButtonEnabled = false) }
         viewModelScope.launch {
-            val currentPlayer = getAllUsersUseCase().first()
-                .firstOrNull { it.kind == UserKind.MainUser && it.id == currentUserId } ?: return@launch
-            val userReaction = UserReaction(
-                authorId = currentUserId,
-                author = currentPlayer.name,
-                reaction = reaction,
-            )
-            _state.update {
-                it.copy(isReactionButtonEnabled = false)
-            }
-
             try {
+                val currentUserId = accountService.userId.value ?: error("Не удалось определить игрока")
+                val currentPlayer = getAllUsersUseCase().first()
+                    .firstOrNull { it.kind == UserKind.MainUser && it.id == currentUserId }
+                    ?: error("Не удалось определить игрока")
+                val userReaction = UserReaction(authorId = currentUserId, author = currentPlayer.name, reaction = reaction)
                 multiplayerRepository.sendReaction(remoteGame.key, userReaction)
+                delay(REACTION_COOLDOWN_MILLIS)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 _events.emit(MultiplayerGameEvent.Error(e.message ?: "Ошибка при отправке реакции"))
-            }
-            delay(REACTION_COOLDOWN_MILLIS)
-
-            _state.update {
-                it.copy(isReactionButtonEnabled = true)
+            } finally {
+                _state.update { it.copy(isReactionButtonEnabled = true) }
             }
         }
     }

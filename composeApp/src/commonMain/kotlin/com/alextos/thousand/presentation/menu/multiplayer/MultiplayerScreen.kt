@@ -73,7 +73,8 @@ fun MultiplayerScreen(
         AppAlertDialog(
             onDismissRequest = dismiss,
             text = { Text(error) },
-            confirmButton = { TextButton(onClick = dismiss) { Text("ОК") } },
+            confirmButton = { TextButton(onClick = { viewModel.onAction(MultiplayerAction.RetryCommand) }) { Text("Повторить") } },
+            dismissButton = { TextButton(onClick = dismiss) { Text("Отмена") } },
         )
     }
 
@@ -109,6 +110,18 @@ fun MultiplayerScreen(
                 )
             }
 
+            if (state.isLoadingGames) {
+                item { CircularProgressIndicator(modifier = Modifier.size(24.dp)) }
+            }
+            state.gamesError?.let { error ->
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(error, color = MaterialTheme.colorScheme.error)
+                        TextButton(onClick = { viewModel.onAction(MultiplayerAction.RetryGames) }) { Text("Повторить") }
+                    }
+                }
+            }
+
             if (state.activeGames.isNotEmpty()) {
                 item(key = "active-games-title", contentType = "section-title") {
                     Text(
@@ -124,6 +137,7 @@ fun MultiplayerScreen(
                     host = game.host,
                     code = game.displayCode,
                     isFinished = game.isFinished(),
+                    isPending = game.key in state.pendingGameKeys,
                     onClick = {
                         openGame(game.key)
                     },
@@ -152,6 +166,7 @@ fun MultiplayerScreen(
                     players = lobby.players.map { it.user },
                     host = lobby.host,
                     code = lobby.displayCode,
+                    isPending = lobby.key in state.pendingGameKeys,
                     onClick = {
                         openGame(lobby.key)
                     },
@@ -181,6 +196,7 @@ fun MultiplayerScreen(
                     host = game.host,
                     code = game.displayCode,
                     isFinished = game.isFinished(),
+                    isPending = game.key in state.pendingGameKeys,
                     onClick = {
                         openGame(game.key)
                     },
@@ -234,6 +250,7 @@ private fun LobbyOrGameCard(
     host: String,
     code: String,
     isFinished: Boolean? = null,
+    isPending: Boolean = false,
     onClick: () -> Unit,
     contextMenuText: String,
     onContextMenuClick: () -> Unit,
@@ -256,12 +273,12 @@ private fun LobbyOrGameCard(
             },
             modifier = Modifier
                 .fillMaxWidth(),
-            onClick = onClick,
+            onClick = { if (!isPending) onClick() },
             onLongClick = {
-                isMenuExpanded = true
+                if (!isPending) isMenuExpanded = true
             },
             trailingContent = {
-                isFinished?.let {
+                if (isPending) CircularProgressIndicator(Modifier.size(24.dp)) else isFinished?.let {
                     GameStatusView(it, finishedAt = null)
                 } ?: Text(
                     text = "Подключиться",

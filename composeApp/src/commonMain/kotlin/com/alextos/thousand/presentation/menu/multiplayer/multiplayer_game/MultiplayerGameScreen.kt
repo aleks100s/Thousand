@@ -12,6 +12,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -48,14 +49,14 @@ fun MultiplayerGameScreen(
     var isRulesSheetVisible by remember { mutableStateOf(false) }
     var isSettingsSheetVisible by remember { mutableStateOf(false) }
     var isScoreVisible by remember { mutableStateOf(false) }
-    var errorMessage by remember { mutableStateOf<String?>(null) }
+    var errorMessage by remember { mutableStateOf<MultiplayerGameEvent.Error?>(null) }
     var isDeleteConfirmationVisible by remember { mutableStateOf(false) }
 
     fun leaveGame() {
         viewModel.onAction(MultiplayerGameAction.LeaveGameScreen)
     }
 
-    BackHandler(enabled = state.lobby == null && state.error == null, onBack = ::leaveGame)
+    BackHandler(enabled = state.error == null && state.lobby?.isClosed != true, onBack = ::leaveGame)
 
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
@@ -72,7 +73,7 @@ fun MultiplayerGameScreen(
                     )
                 }
                 is MultiplayerGameEvent.Error -> {
-                    errorMessage = event.message
+                    errorMessage = event
                 }
             }
         }
@@ -98,7 +99,7 @@ fun MultiplayerGameScreen(
         }
     }
 
-    errorMessage?.let { message ->
+    errorMessage?.let { error ->
         ModalBottomSheet(
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
             onDismissRequest = {
@@ -112,7 +113,7 @@ fun MultiplayerGameScreen(
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 Text(
-                    text = message,
+                    text = error.message,
                     style = MaterialTheme.typography.bodyMedium,
                 )
 
@@ -129,7 +130,7 @@ fun MultiplayerGameScreen(
     }
 
     state.lobby?.let { lobby ->
-        LobbyContent(lobby, goBack) { action ->
+        LobbyContent(lobby.copy(isLeaving = state.isLeaving), ::leaveGame) { action ->
             when (action) {
                 LobbyAction.LeaveGame -> leaveGame()
                 LobbyAction.StartGame -> viewModel.onAction(MultiplayerGameAction.StartGame)
@@ -142,6 +143,8 @@ fun MultiplayerGameScreen(
         MultiplayerGameResultsScreen(
             result = result,
             actionsEnabled = !state.isStartingRematch && !state.isLeaving,
+            isStartingRematch = state.isStartingRematch,
+            isLeaving = state.isLeaving,
             goBack = ::leaveGame,
             onRematch = { viewModel.onAction(MultiplayerGameAction.Rematch) },
         )
@@ -159,12 +162,16 @@ fun MultiplayerGameScreen(
         onSettings = game?.let { { isSettingsSheetVisible = true } },
         onScore = game?.let { { isScoreVisible = true } },
         onExit = ::leaveGame,
+        isActionPending = state.isSavingAction || state.isLeaving,
         onDelete = if (state.isHost && !state.isLeaving) {
             { isDeleteConfirmationVisible = true }
         } else null,
         messages = messages,
         onMessageDismiss = { messages.remove(it) },
     ) {
+        if (state.isSavingAction || state.isLeaving) {
+            CircularProgressIndicator(modifier = Modifier.padding(8.dp))
+        }
         GameReactionButton(
             reactions = MultiplayerGameReactions,
             enabled = game != null && state.isReactionButtonEnabled,

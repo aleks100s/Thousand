@@ -41,6 +41,8 @@ class MultiplayerViewModel(
     val events = _events.receiveAsFlow()
     private var connectionJob: Job? = null
     private var joinJob: Job? = null
+    private var gamesJob: Job? = null
+    private var failedCommand: MultiplayerAction? = null
 
     init {
         observeAuthorization()
@@ -54,6 +56,12 @@ class MultiplayerViewModel(
             MultiplayerAction.HideJoinLobbySheet -> hideJoinLobbySheet()
             is MultiplayerAction.UpdateLobbyId -> updateLobbyId(action.value)
             MultiplayerAction.RetryConnection -> connect()
+            MultiplayerAction.RetryGames -> observeGames()
+            MultiplayerAction.RetryCommand -> {
+                val command = failedCommand
+                _state.update { it.copy(commandError = null) }
+                if (command != null) onAction(command)
+            }
             MultiplayerAction.JoinLobby -> joinLobby()
             MultiplayerAction.DismissCommandError -> _state.update { it.copy(commandError = null) }
             is MultiplayerAction.DeleteGame -> deleteGame(action.key)
@@ -93,6 +101,7 @@ class MultiplayerViewModel(
                 .distinctUntilChanged()
                 .collectLatest { userId ->
                     if (userId == null) {
+                        gamesJob?.cancel()
                         joinJob?.cancel()
                         val wasAuthorized = state.value.isAuthorized
                         _state.update {
@@ -115,16 +124,13 @@ class MultiplayerViewModel(
         }
     }
 
-    private suspend fun observeGames() {
+    private fun observeGames() {
+        gamesJob?.cancel()
+        _state.update { it.copy(isLoadingGames = true, gamesError = null) }
+        gamesJob = viewModelScope.launch {
         multiplayerRepository.userGames()
             .catch {
-                _state.update {
-                    it.copy(
-                        lobbies = emptyList(),
-                        activeGames = emptyList(),
-                        finishedGames = emptyList(),
-                    )
-                }
+                _state.update { state -> state.copy(isLoadingGames = false, gamesError = "Не удалось загрузить игры") }
             }
             .collect { games ->
                 val byStatus = games.groupBy { it.status }
@@ -133,9 +139,12 @@ class MultiplayerViewModel(
                         lobbies = byStatus[RemoteGameStatus.WAITING].orEmpty(),
                         activeGames = byStatus[RemoteGameStatus.IN_PROGRESS].orEmpty(),
                         finishedGames = byStatus[RemoteGameStatus.FINISHED].orEmpty(),
+                        isLoadingGames = false,
+                        gamesError = null,
                     )
                 }
             }
+        }
     }
 
     private fun showJoinLobbySheet() {
@@ -211,23 +220,33 @@ class MultiplayerViewModel(
     }
 
     private fun deleteGame(key: String) {
+        if (key in state.value.pendingGameKeys) return
+        _state.update { it.copy(pendingGameKeys = it.pendingGameKeys + key) }
         viewModelScope.launch {
             try {
                 multiplayerRepository.deleteGame(key)
             } catch (error: Exception) {
                 currentCoroutineContext().ensureActive()
+                failedCommand = MultiplayerAction.DeleteGame(key)
                 _state.update { it.copy(commandError = error.message ?: "Не удалось выполнить действие") }
+            } finally {
+                _state.update { it.copy(pendingGameKeys = it.pendingGameKeys - key) }
             }
         }
     }
 
     private fun disconnectFromLobby(key: String) {
+        if (key in state.value.pendingGameKeys) return
+        _state.update { it.copy(pendingGameKeys = it.pendingGameKeys + key) }
         viewModelScope.launch {
             try {
                 multiplayerRepository.disconnectFromLobby(key)
             } catch (error: Exception) {
                 currentCoroutineContext().ensureActive()
+                failedCommand = MultiplayerAction.DisconnectFromLobby(key)
                 _state.update { it.copy(commandError = error.message ?: "Не удалось выполнить действие") }
+            } finally {
+                _state.update { it.copy(pendingGameKeys = it.pendingGameKeys - key) }
             }
         }
     }

@@ -83,6 +83,7 @@ fun GameView(
     onScore: (() -> Unit)?,
     onExit: () -> Unit,
     onDelete: (() -> Unit)? = null,
+    isActionPending: Boolean = false,
     messages: List<GameMessageBubble> = emptyList(),
     onMessageDismiss: (GameMessageBubble) -> Unit = {},
     controls: @Composable ColumnScope.() -> Unit = {},
@@ -221,7 +222,7 @@ fun GameView(
                 onAction(action)
             },
             onFinishGame = onFinishGame,
-            actionsEnabled = showActions,
+            actionsEnabled = showActions && !isActionPending,
         )
     }
 }

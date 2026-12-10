@@ -10,6 +10,8 @@ sealed interface MultiplayerAction {
         MultiplayerAction
     data object DismissCommandError : MultiplayerAction
     data object RetryConnection : MultiplayerAction
+    data object RetryGames : MultiplayerAction
+    data object RetryCommand : MultiplayerAction
     data object JoinLobby : MultiplayerAction
     data class DeleteGame(val key: String) :
         MultiplayerAction

@@ -15,6 +15,7 @@ data class MultiplayerGameState(
     val result: MultiplayerGameResultUi? = null,
     val isLeaving: Boolean = false,
     val isStartingRematch: Boolean = false,
+    val isSavingAction: Boolean = false,
 )
 
 data class MultiplayerGameResultUi(

@@ -25,7 +25,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
-import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
@@ -123,7 +123,7 @@ class AndroidMultiplayerRepository : MultiplayerRepository {
     }
 
     override fun observeGame(key: String): Flow<RemoteGame> {
-        if (Firebase.auth.currentUser == null) return emptyFlow()
+        if (Firebase.auth.currentUser == null) return flow { error("Необходимо подключиться к мультиплееру") }
 
         return callbackFlow {
             val reference = database.child(GAMES_NODE).child(key)
@@ -281,7 +281,7 @@ class AndroidMultiplayerRepository : MultiplayerRepository {
     }
 
     override fun userGames(): Flow<List<RemoteGame>> {
-        val userId = Firebase.auth.currentUser?.uid ?: return emptyFlow()
+        val userId = Firebase.auth.currentUser?.uid ?: return flow { error("Необходимо подключиться к мультиплееру") }
 
         return callbackFlow {
             val reference = database.child(GAMES_NODE)

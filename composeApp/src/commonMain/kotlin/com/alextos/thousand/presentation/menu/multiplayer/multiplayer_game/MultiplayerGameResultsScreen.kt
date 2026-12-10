@@ -12,6 +12,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,6 +31,8 @@ import com.alextos.thousand.presentation.menu.achievements.AchievementCapsuleInR
 internal fun MultiplayerGameResultsScreen(
     result: MultiplayerGameResultUi,
     actionsEnabled: Boolean,
+    isStartingRematch: Boolean,
+    isLeaving: Boolean,
     goBack: () -> Unit,
     onRematch: () -> Unit,
 ) {
@@ -71,7 +75,7 @@ internal fun MultiplayerGameResultsScreen(
             }
 
             AppButton(Modifier.fillMaxWidth(), enabled = actionsEnabled, onClick = onRematch) {
-                Text("Реванш")
+                if (isStartingRematch) CircularProgressIndicator(Modifier.size(20.dp)) else Text("Реванш")
             }
             AppButton(
                 modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
@@ -79,7 +83,7 @@ internal fun MultiplayerGameResultsScreen(
                 enabled = actionsEnabled,
                 onClick = goBack,
             ) {
-                Text("Выйти из игры")
+                if (isLeaving) CircularProgressIndicator(Modifier.size(20.dp)) else Text("Выйти из игры")
             }
         }
     }

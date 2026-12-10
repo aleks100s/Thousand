@@ -34,6 +34,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -100,7 +101,7 @@ internal fun LobbyContent(state: LobbyState, goBack: () -> Unit, onAction: (Lobb
         actions = {
             {
                 TextButton(
-                    enabled = state.lobbyId.isNotBlank() && !state.isStarting,
+                    enabled = state.lobbyId.isNotBlank() && !state.isStarting && !state.isLeaving,
                     onClick = {
                         onAction(LobbyAction.LeaveGame)
                     },
@@ -108,7 +109,7 @@ internal fun LobbyContent(state: LobbyState, goBack: () -> Unit, onAction: (Lobb
                         contentColor = MaterialTheme.colorScheme.error,
                     )
                 ) {
-                    Text("Выйти из игры")
+                    if (state.isLeaving) CircularProgressIndicator(Modifier.size(20.dp)) else Text("Выйти из игры")
                 }
             }
         },
@@ -217,7 +218,7 @@ private fun LobbyShareButton(modifier: Modifier, lobbyId: String, shareText: (St
 private fun LobbyStartButton(modifier: Modifier, state: LobbyState, onAction: (LobbyAction) -> Unit) {
     AppButton(modifier, enabled = state.isStartButtonEnabled,
         onClick = { onAction(LobbyAction.StartGame) },
-    ) { Text("Начать") }
+    ) { if (state.isStarting) CircularProgressIndicator(Modifier.size(20.dp)) else Text("Начать") }
 }
 @androidx.compose.ui.tooling.preview.Preview
 @Composable
