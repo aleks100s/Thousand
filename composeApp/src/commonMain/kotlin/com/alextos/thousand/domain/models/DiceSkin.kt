@@ -25,6 +25,7 @@ enum class DiceSkin(val storageId: String) {
     Bone("bone"),
     Toy("toy"),
     Glass("glass"),
+    Transparent("transparent"),
     Love("love"),
     Flower("flower"),
     Mummy("mummy"),

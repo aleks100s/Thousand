@@ -162,6 +162,7 @@ internal fun DiceFaceView(modifier: Modifier, dieValue: DieValue, skin: DiceSkin
                         listOf(lerp(color, Color.White, .22f), color)
                     }
                     DiceSkin.Glass -> listOf(Color(0xD1ECFCFF), Color(0xAEA5D6E4))
+                    DiceSkin.Transparent -> listOf(Color(0x24FFFFFF), Color(0x10E4F8FF))
                     DiceSkin.Love -> listOf(Color(0xFFFFDAE8), Color(0xFFF5A6C7))
                     DiceSkin.Flower -> listOf(Color(0xFF2C673C), Color(0xFF113C29))
                     DiceSkin.Mummy -> listOf(Color(0xFFE5D1AB), Color(0xFFB19473))
@@ -378,6 +379,9 @@ internal fun DiceFaceView(modifier: Modifier, dieValue: DieValue, skin: DiceSkin
                         strokeWidth = side * .026f,
                         cap = StrokeCap.Round,
                     )
+                }
+                if (skin == DiceSkin.Transparent) {
+                    drawPath(faceOutline, Color(0x50E4F8FF), style = Stroke(side * .015f))
                 }
                 when (skin) {
                     DiceSkin.Cake -> pipCenters.forEach { center ->

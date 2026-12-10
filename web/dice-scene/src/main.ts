@@ -84,6 +84,7 @@ const diceColors = {
   bone: { body: '#d9c3a0', pip: '#ffffff' },
   toy: { body: '#ffffff', pip: '#1e2c55' },
   glass: { body: '#cce8ed', pip: '#000000' },
+  transparent: { body: '#eaf8ff', pip: '#000000' },
   love: { body: '#f5a6c7', pip: '#c41638' },
   flower: { body: '#2c673c', pip: '#ffffff' },
   mummy: { body: '#cbb18a', pip: '#ffffff' },
@@ -773,7 +774,7 @@ try {
     const gold = shine || selectedSkin === 'luck';
     const fluffy = selectedSkin === 'fluffy';
     const toy = selectedSkin === 'toy';
-    const glass = selectedSkin === 'glass';
+    const glass = selectedSkin === 'glass' || selectedSkin === 'transparent';
     const fabric = fluffy || selectedSkin === 'plush' || selectedSkin === 'leopard';
     const texture = faceTextures[selectedSkin];
     const map = texture?.image ? texture : null;
@@ -787,7 +788,7 @@ try {
       bodyMaterial.needsUpdate = true;
     }
     bodyMaterial.color.set(map ? diceColors.standard.body : colors.body);
-    bodyMaterial.opacity = glass ? .76 : 1;
+    bodyMaterial.opacity = selectedSkin === 'transparent' ? .06 : glass ? .76 : 1;
     bodyMaterial.roughness = fabric ? .86 : gold ? .32 : texture ? .64 : .28;
     if (glass || selectedSkin === 'winter') bodyMaterial.roughness = .1;
     bodyMaterial.metalness = gold ? .43 : iron ? .24 : texture ? 0 : .02;
