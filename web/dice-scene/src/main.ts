@@ -70,6 +70,7 @@ const diceColors = {
   digital: { body: '#202629', pip: '#ff4a3e' },
   spider: { body: '#e4e0d5', pip: '#ffffff' },
   space: { body: '#101b49', pip: '#ffffff' },
+  brick: { body: '#a44d39', pip: '#ffffff' },
   fire: { body: '#e75e22', pip: '#151515' },
   iron: { body: '#9ea3a8', pip: '#535c66' },
   rotten: { body: '#f4eedd', pip: '#ffffff' },
@@ -266,6 +267,32 @@ try {
   });
   const spaceTexture = new THREE.CanvasTexture(spaceCanvas);
   spaceTexture.colorSpace = THREE.SRGBColorSpace;
+  const brickCanvas = document.createElement('canvas');
+  brickCanvas.width = brickCanvas.height = 256;
+  const brickContext = brickCanvas.getContext('2d')!;
+  const brickGradient = brickContext.createLinearGradient(0, 0, 256, 256);
+  brickGradient.addColorStop(0, '#bd6046');
+  brickGradient.addColorStop(1, '#843c30');
+  brickContext.fillStyle = brickGradient;
+  brickContext.fillRect(0, 0, 256, 256);
+  brickContext.strokeStyle = '#cead91';
+  brickContext.lineWidth = 256 * .018;
+  brickContext.beginPath();
+  for (let row = 0; row <= 4; row++) {
+    brickContext.moveTo(0, row * 64);
+    brickContext.lineTo(256, row * 64);
+  }
+  for (let row = 0; row < 4; row++) {
+    const shift = row % 2 === 0 ? 0 : 64;
+    for (let column = 0; column <= 2; column++) {
+      const x = column * 128 + shift;
+      brickContext.moveTo(x, row * 64);
+      brickContext.lineTo(x, (row + 1) * 64);
+    }
+  }
+  brickContext.stroke();
+  const brickTexture = new THREE.CanvasTexture(brickCanvas);
+  brickTexture.colorSpace = THREE.SRGBColorSpace;
   const goldTexture = loadFaceTexture(shineGold);
   const faceTextures: Partial<Record<DiceSkin, THREE.Texture>> = {
     wooden: loadFaceTexture(woodGrain),
@@ -281,6 +308,7 @@ try {
     love: loveTexture,
     spider: webTexture,
     space: spaceTexture,
+    brick: brickTexture,
     flower: loadFaceTexture(flowerLeaves),
     mummy: loadFaceTexture(mummyBandages),
     luck: goldTexture,
@@ -532,6 +560,19 @@ try {
   const planetTexture = new THREE.CanvasTexture(planetCanvas);
   planetTexture.colorSpace = THREE.SRGBColorSpace;
 
+  const brickHoleCanvas = document.createElement('canvas');
+  brickHoleCanvas.width = brickHoleCanvas.height = 128;
+  const brickHoleContext = brickHoleCanvas.getContext('2d')!;
+  brickHoleContext.fillStyle = '#db9270';
+  brickHoleContext.fillRect(8, 20, 112, 88);
+  const brickHoleGradient = brickHoleContext.createLinearGradient(14, 26, 114, 102);
+  brickHoleGradient.addColorStop(0, '#2d1814');
+  brickHoleGradient.addColorStop(1, '#61291e');
+  brickHoleContext.fillStyle = brickHoleGradient;
+  brickHoleContext.fillRect(14, 26, 100, 76);
+  const brickHoleTexture = new THREE.CanvasTexture(brickHoleCanvas);
+  brickHoleTexture.colorSpace = THREE.SRGBColorSpace;
+
   const pipTextures: Partial<Record<DiceSkin, THREE.Texture>> = {
     rotten: holeTexture,
     monster: eyeTexture,
@@ -542,6 +583,7 @@ try {
     mummy: mummyEyeTexture,
     spider: spiderTexture,
     space: planetTexture,
+    brick: brickHoleTexture,
   };
 
   const eyeRadius = .105;
@@ -609,6 +651,7 @@ try {
     mummy: new THREE.PlaneGeometry(.275, .275),
     spider: new THREE.PlaneGeometry(.24, .24),
     space: new THREE.PlaneGeometry(.24, .24),
+    brick: new THREE.PlaneGeometry(.23, .23),
     luck: new THREE.ShapeGeometry(cloverShape).scale(.11, .11, 1),
     leopard: new THREE.ShapeGeometry(leopardSpot).scale(.099, .099, 1),
   };
@@ -696,7 +739,7 @@ try {
     }
     pipMaterial.roughness = shine || fluffy || selectedSkin === 'monster' ? .18 : iron ? .35 : .6;
     pipMaterial.metalness = iron ? .3 : 0;
-    pipMaterial.alphaTest = selectedSkin === 'bone' || selectedSkin === 'flower' || selectedSkin === 'mummy' || selectedSkin === 'spider' || selectedSkin === 'space' ? .35 : 0;
+    pipMaterial.alphaTest = selectedSkin === 'bone' || selectedSkin === 'flower' || selectedSkin === 'mummy' || selectedSkin === 'spider' || selectedSkin === 'space' || selectedSkin === 'brick' ? .35 : 0;
     const nextPipGeometry = pipGeometries[selectedSkin] ?? roundPipGeometry;
     if (nextPipGeometry !== pipGeometry) {
       pipGeometry = nextPipGeometry;

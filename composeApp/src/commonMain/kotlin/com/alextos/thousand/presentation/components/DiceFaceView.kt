@@ -168,6 +168,7 @@ internal fun DiceFaceView(modifier: Modifier, dieValue: DieValue, skin: DiceSkin
                     DiceSkin.Leopard -> listOf(Color(0xFFE7BE82), Color(0xFFAD713E))
                     DiceSkin.Spider -> listOf(Color(0xFFF0EDE3), Color(0xFFCAC6B9))
                     DiceSkin.Space -> listOf(Color(0xFF263B7D), Color(0xFF0B102E))
+                    DiceSkin.Brick -> listOf(Color(0xFFBD6046), Color(0xFF843C30))
                     else -> listOf(Color(0xFF303134), Color(0xFF0A0A0C))
                 },
                 start = faceOrigin,
@@ -183,6 +184,7 @@ internal fun DiceFaceView(modifier: Modifier, dieValue: DieValue, skin: DiceSkin
                 DiceSkin.Leopard -> .099f
                 DiceSkin.Spider -> .105f
                 DiceSkin.Space -> .105f
+                DiceSkin.Brick -> .105f
                 else -> .075f
             }
             val pipCenters = pipPositions.getValue(dieValue).map { faceOrigin + it * side }
@@ -238,6 +240,23 @@ internal fun DiceFaceView(modifier: Modifier, dieValue: DieValue, skin: DiceSkin
                             if (index == 0) moveTo(point.x, point.y) else lineTo(point.x, point.y)
                         }
                         close()
+                    }
+                }
+            } else null
+            val brickJoints = if (skin == DiceSkin.Brick) {
+                Path().apply {
+                    for (row in 0..4) {
+                        val y = faceOrigin.y + row * .25f * side
+                        moveTo(faceOrigin.x, y)
+                        lineTo(faceOrigin.x + side, y)
+                    }
+                    for (row in 0..3) {
+                        val shift = if (row % 2 == 0) 0f else .25f
+                        for (column in 0..2) {
+                            val x = faceOrigin.x + (column * .5f + shift) * side
+                            moveTo(x, faceOrigin.y + row * .25f * side)
+                            lineTo(x, faceOrigin.y + (row + 1) * .25f * side)
+                        }
                     }
                 }
             } else null
@@ -304,6 +323,11 @@ internal fun DiceFaceView(modifier: Modifier, dieValue: DieValue, skin: DiceSkin
                         drawPath(spiderWeb, Color(0x994B4B48), style = Stroke(side * .009f))
                     }
                 }
+                if (brickJoints != null) {
+                    clipPath(faceOutline) {
+                        drawPath(brickJoints, Color(0xFFCEAD91), style = Stroke(side * .018f))
+                    }
+                }
                 if (skin == DiceSkin.Space) {
                     clipPath(faceOutline) {
                         drawCircle(
@@ -335,6 +359,26 @@ internal fun DiceFaceView(modifier: Modifier, dieValue: DieValue, skin: DiceSkin
                     )
                 }
                 when (skin) {
+                    DiceSkin.Brick -> pipCenters.forEach { center ->
+                        val holeSize = Size(1.7f * pipRadius, 1.25f * pipRadius)
+                        val holeTopLeft = center - Offset(.85f, .625f) * pipRadius
+                        drawRoundRect(
+                            color = Color(0xFFDB9270),
+                            topLeft = holeTopLeft,
+                            size = holeSize,
+                            cornerRadius = CornerRadius(pipRadius * .14f),
+                        )
+                        drawRoundRect(
+                            brush = Brush.linearGradient(
+                                listOf(Color(0xFF2D1814), Color(0xFF61291E)),
+                                holeTopLeft,
+                                holeTopLeft + Offset(holeSize.width, holeSize.height),
+                            ),
+                            topLeft = holeTopLeft + Offset(.1f, .1f) * pipRadius,
+                            size = Size(holeSize.width - .2f * pipRadius, holeSize.height - .2f * pipRadius),
+                            cornerRadius = CornerRadius(pipRadius * .08f),
+                        )
+                    }
                     DiceSkin.Space -> pipCenters.forEach { center ->
                         drawOval(
                             color = Color(0xFFC9BAED),
