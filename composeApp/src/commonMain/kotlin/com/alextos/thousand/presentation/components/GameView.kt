@@ -192,8 +192,8 @@ fun GameView(
                 .absolutePadding(top = headerBottom + 8.dp, right = controlsRightPadding),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            controls()
             if (presentation.ready) {
+                controls()
                 GameMenuButton(onRules, onSettings, onScore, onExit, onDelete)
             }
         }
