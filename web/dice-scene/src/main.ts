@@ -25,6 +25,7 @@ import { createWoodMaterial } from './table';
 import { createGameHeader, type HeaderState } from './header';
 import { createNotifications, type SceneMessage } from './notifications';
 import { createScoreTransfer } from './score-transfer';
+import { createScoreConfetti } from './score-confetti';
 import { createRollDurations, ROLL_DURATION_MS } from './roll-timing';
 
 const prepareSound = (source: string) => {
@@ -948,6 +949,8 @@ try {
   let targets: THREE.Vector3[] = [];
   let scale = 1;
   let previewLaunch: THREE.Vector3 | null = null;
+  let previewConfettiFrame = 0;
+  let previewConfetti: ((progress: number) => void) | undefined;
   const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
   const ray = new THREE.Raycaster();
   let canvasWidth = 0, canvasHeight = 1, tableTop = 0, tableHeight = 1;
@@ -1148,6 +1151,32 @@ try {
     });
   }
   function render() { renderer.render(scene, camera); }
+  function diceCenter() {
+    camera.updateMatrixWorld();
+    const canvasRect = canvas.getBoundingClientRect();
+    const center = dice.reduce((sum, die) => sum.add(die.position), new THREE.Vector3()).divideScalar(dice.length).project(camera);
+    return { x: canvasRect.left + (center.x + 1) * canvasRect.width / 2,
+      y: canvasRect.top + (1 - center.y) * canvasRect.height / 2 };
+  }
+  function stopPreviewConfetti() {
+    cancelAnimationFrame(previewConfettiFrame);
+    previewConfettiFrame = 0;
+    previewConfetti?.(1);
+    previewConfetti = undefined;
+  }
+  function startPreviewConfetti() {
+    stopPreviewConfetti();
+    previewConfetti = createScoreConfetti(config.skin, diceCenter());
+    if (!previewConfetti) return;
+    const started = performance.now();
+    const step = (now: number) => {
+      const progress = Math.min(1, (now - started) / 850);
+      previewConfetti?.(progress);
+      if (progress < 1) previewConfettiFrame = requestAnimationFrame(step);
+      else { previewConfetti = undefined; previewConfettiFrame = 0; }
+    };
+    previewConfettiFrame = requestAnimationFrame(step);
+  }
   function positionResult() {
     if (config.isPreview || !config.request || !dice.length) { result.hidden = true; return; }
     score.textContent = config.request.scoreText ?? '0 очков';
@@ -1157,7 +1186,7 @@ try {
     result.style.top = `${lowest + 12}px`;
     result.style.left = `${(config.bounds.left + config.bounds.right) / 2 * 100}%`;
     result.hidden = false;
-    scoreTransfer.capture(config.header?.gameId, config.header?.activePlayerId, config.turnScore);
+    scoreTransfer.capture(config.header?.gameId, config.header?.activePlayerId, config.turnScore, config.skin, diceCenter());
   }
   function stopFrame() { cancelAnimationFrame(frame); frame = 0; }
   function finish() {
@@ -1167,6 +1196,7 @@ try {
     render();
     positionResult();
     if (!complete && currentId) {
+      if (config.isPreview && config.active && !document.hidden && startedAt !== null) startPreviewConfetti();
       complete = true;
       send('rollFinished', currentId);
     }
@@ -1208,6 +1238,7 @@ try {
     if (failed) return;
     try {
       const isNew = next.request?.presentationId !== currentId;
+      if (isNew || !next.active || !next.request) stopPreviewConfetti();
       updateViewport();
       config = { ...next, bounds: {
         ...next.bounds,
@@ -1261,10 +1292,10 @@ try {
     } catch (error) { console.error('Dice scene update failed', error); failed = true; stopFrame(); send('error', currentId); }
   } };
   canvas.addEventListener('webglcontextlost', event => {
-    event.preventDefault(); failed = true; stopFrame(); send('error', currentId);
+    event.preventDefault(); failed = true; stopFrame(); stopPreviewConfetti(); send('error', currentId);
   });
   window.addEventListener('error', () => { failed = true; stopFrame(); send('error', currentId); });
-  document.addEventListener('visibilitychange', () => { updateNotifications(); if (document.hidden) { stopRollSounds(); header.stop(); finish(); } });
+  document.addEventListener('visibilitychange', () => { updateNotifications(); if (document.hidden) { stopRollSounds(); stopPreviewConfetti(); header.stop(); finish(); } });
   const observer = new ResizeObserver(resize);
   observer.observe(canvas);
   observer.observe(tableScene);

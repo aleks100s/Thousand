@@ -1,12 +1,14 @@
+import { createScoreConfetti } from './score-confetti';
+
 /** Shares the header's animation clock; no independent timers or render loop. */
 export function createScoreTransfer(source: HTMLElement, result: HTMLElement) {
-  let snapshot: { gameId: string; playerId: string; total: number; last: number; rect: DOMRect; font: string; color: string } | undefined;
+  let snapshot: { gameId: string; playerId: string; total: number; last: number; rect: DOMRect; font: string; color: string; skin?: string; origin: { x: number; y: number } } | undefined;
   return {
-    capture(gameId?: string, playerId?: string | null, total?: number) {
+    capture(gameId: string | undefined, playerId: string | null | undefined, total: number | undefined, skin: string | undefined, origin: { x: number; y: number }) {
       if (!gameId || !playerId || total === undefined || total <= 0) return;
       const style = getComputedStyle(source);
       snapshot = { gameId, playerId, total, last: parseInt(source.textContent ?? '0', 10) || 0,
-        rect: source.getBoundingClientRect(), font: style.font, color: style.color };
+        rect: source.getBoundingClientRect(), font: style.font, color: style.color, skin, origin };
     },
     start(playerId: string, gameId: string) {
       const saved = snapshot;
@@ -14,6 +16,7 @@ export function createScoreTransfer(source: HTMLElement, result: HTMLElement) {
       if (!saved || saved.gameId !== gameId || saved.playerId !== playerId) return;
       const target = Array.from(document.querySelectorAll<HTMLElement>('[data-score-for]')).find(el => el.dataset.scoreFor === playerId);
       if (!target) return;
+      const confetti = createScoreConfetti(saved.skin, saved.origin);
       // Keep the outgoing player's score visible, even when their header card was scrolled away.
       target.closest('.header-player')?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
       const destination = target.getBoundingClientRect();
@@ -28,6 +31,7 @@ export function createScoreTransfer(source: HTMLElement, result: HTMLElement) {
       let finished = false;
       const update = (progress: number) => {
         if (finished) return;
+        confetti?.(progress);
         if (progress >= 1) {
           finished = true; text.remove(); result.style.visibility = previousVisibility; return;
         }
