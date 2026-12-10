@@ -73,6 +73,7 @@ const diceColors = {
   brick: { body: '#a44d39', pip: '#ffffff' },
   cake: { body: '#f5d2ad', pip: '#ffffff' },
   brass: { body: '#bb8c46', pip: '#ffffff' },
+  building_blocks: { body: '#0873bc', pip: '#ffffff' },
   fire: { body: '#e75e22', pip: '#151515' },
   iron: { body: '#9ea3a8', pip: '#535c66' },
   rotten: { body: '#f4eedd', pip: '#ffffff' },
@@ -696,6 +697,29 @@ try {
   const brassPipTexture = new THREE.CanvasTexture(brassPipCanvas);
   brassPipTexture.colorSpace = THREE.SRGBColorSpace;
 
+  const blockCanvas = document.createElement('canvas');
+  blockCanvas.width = blockCanvas.height = 128;
+  const blockContext = blockCanvas.getContext('2d')!;
+  const blockGradient = blockContext.createLinearGradient(0, 0, 128, 128);
+  blockGradient.addColorStop(0, '#ffe576');
+  blockGradient.addColorStop(1, '#f2b912');
+  blockContext.fillStyle = blockGradient;
+  blockContext.fillRect(0, 0, 128, 128);
+  blockContext.fillStyle = '#da9d09';
+  blockContext.beginPath();
+  blockContext.arc(67, 69, 37, 0, Math.PI * 2);
+  blockContext.fill();
+  blockContext.fillStyle = '#ffe05c';
+  blockContext.beginPath();
+  blockContext.arc(64, 64, 32, 0, Math.PI * 2);
+  blockContext.fill();
+  blockContext.fillStyle = '#fff0a5';
+  blockContext.beginPath();
+  blockContext.arc(54, 54, 11, 0, Math.PI * 2);
+  blockContext.fill();
+  const blockTexture = new THREE.CanvasTexture(blockCanvas);
+  blockTexture.colorSpace = THREE.SRGBColorSpace;
+
   const pipTextures: Partial<Record<DiceSkin, THREE.Texture>> = {
     rotten: holeTexture,
     monster: eyeTexture,
@@ -709,6 +733,7 @@ try {
     brick: brickHoleTexture,
     cake: cherryTexture,
     brass: brassPipTexture,
+    building_blocks: blockTexture,
   };
 
   const eyeRadius = .105;
@@ -779,6 +804,7 @@ try {
     brick: new THREE.PlaneGeometry(.23, .23),
     cake: new THREE.PlaneGeometry(.29, .29),
     brass: new THREE.CircleGeometry(.085, 24),
+    building_blocks: new THREE.BoxGeometry(.17, .17, .045).translate(0, 0, .0225),
     luck: new THREE.ShapeGeometry(cloverShape).scale(.11, .11, 1),
     leopard: new THREE.ShapeGeometry(leopardSpot).scale(.099, .099, 1),
   };

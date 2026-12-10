@@ -14,6 +14,7 @@ enum class DiceSkin(val storageId: String) {
     Brick("brick"),
     Cake("cake"),
     Brass("brass"),
+    BuildingBlocks("building_blocks"),
     Fire("fire"),
     Iron("iron"),
     Rotten("rotten"),

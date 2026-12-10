@@ -49,6 +49,7 @@ import thousand.composeapp.generated.resources.dice_skin_already_in_use
 import thousand.composeapp.generated.resources.dice_skin_bone
 import thousand.composeapp.generated.resources.dice_skin_brick
 import thousand.composeapp.generated.resources.dice_skin_brass
+import thousand.composeapp.generated.resources.dice_skin_building_blocks
 import thousand.composeapp.generated.resources.dice_skin_cake
 import thousand.composeapp.generated.resources.dice_skin_classic
 import thousand.composeapp.generated.resources.dice_skin_digital
@@ -228,6 +229,7 @@ private fun DiceSkin.displayName(): String = stringResource(
         DiceSkin.Brick -> Res.string.dice_skin_brick
         DiceSkin.Cake -> Res.string.dice_skin_cake
         DiceSkin.Brass -> Res.string.dice_skin_brass
+        DiceSkin.BuildingBlocks -> Res.string.dice_skin_building_blocks
         DiceSkin.Fire -> Res.string.dice_skin_fire
         DiceSkin.Iron -> Res.string.dice_skin_iron
         DiceSkin.Rotten -> Res.string.dice_skin_rotten

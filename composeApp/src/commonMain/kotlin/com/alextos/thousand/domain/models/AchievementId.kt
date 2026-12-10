@@ -22,7 +22,7 @@ enum class AchievementId(
     PlayedGames10("played_games_10", AchievementImage.PlayedGames, diceSkinReward = DiceSkin.Cake),
     PlayedGames25("played_games_25", AchievementImage.PlayedGames, diceSkinReward = DiceSkin.Transparent),
     PlayedGames50("played_games_50", AchievementImage.PlayedGames, diceSkinReward = DiceSkin.Brass),
-    PlayedGames100("played_games_100", AchievementImage.PlayedGames, diceSkinReward = DiceSkin.Standard),
+    PlayedGames100("played_games_100", AchievementImage.PlayedGames, diceSkinReward = DiceSkin.BuildingBlocks),
     GameScoreMinus1000("game_score_minus_1000", AchievementImage.Score, diceSkinReward = DiceSkin.Rotten),
     GameScore2000("game_score_2000", AchievementImage.Score, diceSkinReward = DiceSkin.Shine),
     WinAfterPit("win_after_pit", AchievementImage.Win, diceSkinReward = DiceSkin.Monster),

@@ -172,6 +172,7 @@ internal fun DiceFaceView(modifier: Modifier, dieValue: DieValue, skin: DiceSkin
                     DiceSkin.Brick -> listOf(Color(0xFFBD6046), Color(0xFF843C30))
                     DiceSkin.Cake -> listOf(Color(0xFFFFE9CF), Color(0xFFE6B98D))
                     DiceSkin.Brass -> listOf(Color(0xFFE2BC6C), Color(0xFF755025))
+                    DiceSkin.BuildingBlocks -> listOf(Color(0xFF2C9BE0), Color(0xFF07518E))
                     else -> listOf(Color(0xFF303134), Color(0xFF0A0A0C))
                 },
                 start = faceOrigin,
@@ -190,6 +191,7 @@ internal fun DiceFaceView(modifier: Modifier, dieValue: DieValue, skin: DiceSkin
                 DiceSkin.Brick -> .105f
                 DiceSkin.Cake -> .105f
                 DiceSkin.Brass -> .085f
+                DiceSkin.BuildingBlocks -> .095f
                 else -> .075f
             }
             val pipCenters = pipPositions.getValue(dieValue).map { faceOrigin + it * side }
@@ -419,6 +421,26 @@ internal fun DiceFaceView(modifier: Modifier, dieValue: DieValue, skin: DiceSkin
                     drawPath(faceOutline, Color(0x50E4F8FF), style = Stroke(side * .015f))
                 }
                 when (skin) {
+                    DiceSkin.BuildingBlocks -> pipCenters.forEach { center ->
+                        val pieceSize = Size(1.7f * pipRadius, 1.7f * pipRadius)
+                        val topLeft = center - Offset(.85f, .85f) * pipRadius
+                        drawRoundRect(
+                            color = Color(0xFF8A5E05),
+                            topLeft = topLeft + Offset(.08f, .13f) * pipRadius,
+                            size = pieceSize,
+                            cornerRadius = CornerRadius(pipRadius * .12f),
+                        )
+                        drawRoundRect(
+                            brush = Brush.linearGradient(listOf(Color(0xFFFFE576), Color(0xFFF2B912)),
+                                topLeft, topLeft + Offset(pieceSize.width, pieceSize.height)),
+                            topLeft = topLeft,
+                            size = pieceSize,
+                            cornerRadius = CornerRadius(pipRadius * .12f),
+                        )
+                        drawCircle(Color(0xFFDA9D09), pipRadius * .49f, center + Offset(.04f, .07f) * pipRadius)
+                        drawCircle(Color(0xFFFFE05C), pipRadius * .43f, center)
+                        drawCircle(Color(0xFFFFF0A5), pipRadius * .16f, center - Offset(.13f, .13f) * pipRadius)
+                    }
                     DiceSkin.Brass -> pipCenters.forEach { center ->
                         drawCircle(Color(0xFFE7C77F), pipRadius, center)
                         drawCircle(
