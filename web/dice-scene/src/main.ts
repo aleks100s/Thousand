@@ -66,6 +66,7 @@ const diceColors = {
   red: { body: '#c51e32', pip: '#151515' },
   starry: { body: '#101212', pip: '#ffc656' },
   winter: { body: '#224d94', pip: '#8de2ff' },
+  roman: { body: '#801b29', pip: '#ffd978' },
   fire: { body: '#e75e22', pip: '#151515' },
   iron: { body: '#9ea3a8', pip: '#535c66' },
   rotten: { body: '#f4eedd', pip: '#ffffff' },
@@ -503,9 +504,26 @@ try {
   };
   let pipGeometry: THREE.BufferGeometry = roundPipGeometry;
   let pips: THREE.Mesh[] = [];
+  let numerals: THREE.Mesh[] = [];
+  const numeralGeometry = new THREE.PlaneGeometry(.72, .72);
+  const numeralMaterials = ['I', 'II', 'III', 'IV', 'V', 'VI'].map(numeral => {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 256;
+    const context = canvas.getContext('2d')!;
+    context.fillStyle = '#ffd978';
+    context.font = 'bold 180px Georgia, serif';
+    context.textAlign = 'center';
+    context.textBaseline = 'middle';
+    context.fillText(numeral, 128, 132, 220);
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    return new THREE.MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false });
+  });
 
   function applySkin(skin?: DiceSkin) {
     const selectedSkin = skin ?? 'standard';
+    pips.forEach(pip => { pip.visible = selectedSkin !== 'roman'; });
+    numerals.forEach(numeral => { numeral.visible = selectedSkin === 'roman'; });
     const colors = diceColors[selectedSkin] ?? diceColors.standard;
     const iron = selectedSkin === 'iron';
     const shine = selectedSkin === 'shine';
@@ -689,6 +707,7 @@ try {
     dice.forEach(die => scene.remove(die));
     halos = [];
     pips = [];
+    numerals = [];
     dice = (request?.values ?? []).map((value, index) => {
       const die = new THREE.Group();
       const settledRotation = orientationFor(value);
@@ -715,9 +734,16 @@ try {
           const pip = new THREE.Mesh(pipGeometry, pipMaterial);
           pip.position.copy(new THREE.Vector3(x, y, .501).applyQuaternion(rotation));
           pip.quaternion.copy(pipRotation);
+          pip.visible = config.skin !== 'roman';
           die.add(pip);
           pips.push(pip);
         });
+        const numeral = new THREE.Mesh(numeralGeometry, numeralMaterials[index]);
+        numeral.position.copy(normal).multiplyScalar(.502);
+        numeral.quaternion.copy(pipRotation);
+        numeral.visible = config.skin === 'roman';
+        die.add(numeral);
+        numerals.push(numeral);
       });
       scene.add(die);
       return die;
