@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
@@ -27,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.backhandler.BackHandler
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.alextos.thousand.application.theme.AppDimens
 import com.alextos.thousand.presentation.components.GameMessageBubble
 import com.alextos.thousand.presentation.components.GameReactionButton
 import com.alextos.thousand.presentation.components.GameStandingsDialog
@@ -170,7 +172,7 @@ fun MultiplayerGameScreen(
         onMessageDismiss = { messages.remove(it) },
     ) {
         if (state.isSavingAction || state.isLeaving) {
-            CircularProgressIndicator(modifier = Modifier.padding(8.dp))
+            CircularProgressIndicator(modifier = Modifier.size(AppDimens.TouchTarget).padding(8.dp))
         }
         GameReactionButton(
             reactions = MultiplayerGameReactions,

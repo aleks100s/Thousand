@@ -111,7 +111,11 @@ fun MultiplayerScreen(
             }
 
             if (state.isLoadingGames) {
-                item { CircularProgressIndicator(modifier = Modifier.size(24.dp)) }
+                item {
+                    Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator(modifier = Modifier.size(24.dp))
+                    }
+                }
             }
             state.gamesError?.let { error ->
                 item {
