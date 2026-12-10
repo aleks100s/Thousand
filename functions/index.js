@@ -10,8 +10,8 @@ initializeApp();
 const REGION = "europe-west1";
 const DAY = 24 * 60 * 60 * 1000;
 const LOBBY_RETENTION = DAY;
-const FINISHED_GAME_RETENTION = 7 * DAY;
-const UNFINISHED_GAME_RETENTION = 30 * DAY;
+const GAME_RETENTION = 7 * DAY;
+const RESERVATION_GRACE_PERIOD = 60 * 60 * 1000;
 const PAGE_SIZE = 100;
 const CONCURRENT_DELETIONS = 10;
 const MAX_PLAYERS = 16;
@@ -38,34 +38,36 @@ exports.createLobby = callable(async (uid, data) => {
     const proposedKey = db.ref("multiplayerGames").push().key;
     if (!proposedKey) throw new HttpsError("internal", "Could not allocate a lobby.");
     const requestRef = db.ref(`multiplayerRequests/${uid}/${requestId}`);
-    const reservation = await requestRef.transaction((value) => value === null ? proposedKey : undefined, undefined, false);
-    const key = reservation.snapshot.val();
-    if (typeof key !== "string") throw new HttpsError("internal", "Could not reserve this request.");
-    const existing = await db.ref(`multiplayerGames/${key}`).get();
-    if (existing.exists()) return { key, code: existing.child("lobbyCode").val() };
     const now = Date.now();
+    const reservation = await requestRef.transaction((value) => ({
+        key: reservationKey(value) ?? proposedKey,
+        reservedAt: now,
+    }), undefined, false);
+    const key = reservationKey(reservation.snapshot.val());
+    if (!key) throw new HttpsError("internal", "Could not reserve this request.");
+    const ref = db.ref(`multiplayerGames/${key}`);
+    const existing = await ref.get();
+    if (existing.exists()) return { key, code: existing.child("lobbyCode").val() };
+
     for (let attempt = 0; attempt < 12; attempt += 1) {
         const code = randomLobbyCode();
-        const reservation = await db.ref(`multiplayerLobbyCodes/${code}`).transaction((value) => value === null ? key : undefined, undefined, false);
-        if (!reservation.committed) continue;
-        const profile = { ...player, id: 0, diceSkin: validSkin(player.diceSkin) ? player.diceSkin : "standard" };
+        const codeRef = db.ref(`multiplayerLobbyCodes/${code}`);
+        const codeReservation = await codeRef.transaction((value) => (
+            value === null ? { key, reservedAt: now } : undefined
+        ), undefined, false);
+        if (!codeReservation.committed) continue;
+
         const game = {
             status: "WAITING", host: uid, lobbyCode: code, settings, creatorRequestId: requestId,
-            players: { 0: profile }, playerCount: 1, memberIds: { [uid]: "0" }, onlinePlayerIds: { [uid]: true },
+            players: { 0: player }, playerCount: 1, memberIds: { [uid]: "0" }, onlinePlayerIds: { [uid]: true },
             createdAt: now, lastActivityAt: now,
         };
-        try {
-            const gameRef = db.ref(`multiplayerGames/${key}`);
-            const create = await gameRef.transaction((current) => current === null ? game : undefined, undefined, false);
-            if (create.committed) return { key, code };
-            await releaseCode(code, key);
-            const current = create.snapshot.val();
-            if (current) return { key, code: current.lobbyCode };
-        } catch (error) {
-            await db.ref(`multiplayerLobbyCodes/${code}`).transaction((value) => value === key ? null : undefined, undefined, false);
-            await requestRef.transaction((value) => value === key ? null : undefined, undefined, false);
-            throw error;
-        }
+        // A failed call can have committed. Recovery keeps the reservation until it can verify the game.
+        const create = await ref.transaction((current) => current === null ? game : undefined, undefined, false);
+        if (create.committed) return { key, code };
+        await releaseReservation(codeRef, key);
+        const current = create.snapshot.val();
+        if (current) return { key, code: current.lobbyCode };
     }
     throw new HttpsError("resource-exhausted", "Could not reserve a lobby code. Try again.");
 });
@@ -75,14 +77,14 @@ exports.joinLobby = callable(async (uid, data) => {
     if (!/^[A-Z0-9]{5}$/.test(code)) throw new HttpsError("invalid-argument", "Invalid lobby code.");
     const player = validatePlayer(data.player, uid);
     const db = getDatabase();
-    const key = (await db.ref(`multiplayerLobbyCodes/${code}`).get()).val();
+    const key = reservationKey((await db.ref(`multiplayerLobbyCodes/${code}`).get()).val());
     if (typeof key !== "string") throw new HttpsError("not-found", "Lobby not found.");
     const ref = db.ref(`multiplayerGames/${key}`);
     let error;
     const result = await ref.transaction((game) => {
         error = null;
         if (game === null) return null;
-        if (!game) { error = "not-found"; return; }
+        if (game.lobbyCode !== code) { error = "not-found"; return; }
         if (game.memberIds?.[uid]) return game;
         if (game.status !== "WAITING") { error = "not-found"; return; }
         const slots = Object.keys(game.players ?? {}).map(Number).filter(Number.isInteger);
@@ -106,25 +108,25 @@ exports.joinLobby = callable(async (uid, data) => {
 
 exports.leaveLobby = callable(async (uid, { key }) => {
     const ref = gameRef(key);
-    let code;
-    let creatorRequestId;
-    let authorized = false;
+    let deletedGame;
     const result = await ref.transaction((game) => {
+        deletedGame = undefined;
         if (game === null) return null;
         if (!game || game.status !== "WAITING" || !memberSlot(game, uid)) return;
-        authorized = true;
-        code = game.lobbyCode;
-        creatorRequestId = game.creatorRequestId;
-        if (game.host === uid) return null;
+        if (game.host === uid) {
+            deletedGame = game;
+            return null;
+        }
         removeMember(game, uid);
         game.playerCount = Object.keys(game.players ?? {}).length;
         game.lastActivityAt = Date.now();
         return game;
     }, undefined, false);
-    if (!result.committed || !authorized) throw new HttpsError("failed-precondition", "Вы не состоите в этом лобби ожидания.");
-    if (code && !result.snapshot.exists()) await releaseCode(code, key);
-    if (authorized && !result.snapshot.exists()) await releaseRequest(uid, creatorRequestId, key);
-    return { deleted: !result.snapshot.exists() };
+    if (!result.committed || (!deletedGame && !result.snapshot.exists())) {
+        throw new HttpsError("failed-precondition", "Вы не состоите в этом лобби ожидания.");
+    }
+    if (deletedGame) await releaseGameReservations(deletedGame, key);
+    return { deleted: deletedGame !== undefined };
 });
 
 exports.startGame = callable(async (uid, { key }) => {
@@ -243,22 +245,16 @@ exports.finishGame = callable(async (uid, data) => {
 
 exports.deleteGame = callable(async (uid, { key }) => {
     const ref = gameRef(key);
-    let code;
-    let host;
-    let creatorRequestId;
-    let authorized = false;
+    let deletedGame;
     const result = await ref.transaction((game) => {
+        deletedGame = undefined;
         if (game === null) return null;
         if (!game || !isMember(game, uid) || !["IN_PROGRESS", "FINISHED"].includes(game.status)) return;
-        authorized = true;
-        code = game.lobbyCode;
-        host = game.host;
-        creatorRequestId = game.creatorRequestId;
+        deletedGame = game;
         return null;
     }, undefined, false);
-    if (!result.committed || !authorized) throw new HttpsError("permission-denied", "Удалить игру может только её участник.");
-    if (code) await releaseCode(code, key);
-    if (authorized) await releaseRequest(host, creatorRequestId, key);
+    if (!result.committed || !deletedGame) throw new HttpsError("permission-denied", "Удалить игру может только её участник.");
+    await releaseGameReservations(deletedGame, key);
     return { deleted: true };
 });
 
@@ -322,29 +318,35 @@ exports.cleanupMultiplayer = onSchedule(
     async () => {
         const now = Date.now();
         const database = getDatabase();
-        const deletedLobbies = await deleteExpired(database.ref("lobbies"), "lastActivityAt", now - LOBBY_RETENTION, () => now - LOBBY_RETENTION);
-        const deletedGames = await deleteExpired(database.ref("games"), "lastGameplayAt", now - FINISHED_GAME_RETENTION, (game) => {
-            const finished = Object.values(game.players ?? {}).some((player) => player?.isWinner === true);
-            return now - (finished ? FINISHED_GAME_RETENTION : UNFINISHED_GAME_RETENTION);
+        const deletedLobbies = await deleteExpired(database.ref("lobbies"), "lastActivityAt", now - LOBBY_RETENTION);
+        const deletedGames = await deleteExpired(database.ref("games"), "lastGameplayAt", now - GAME_RETENTION);
+        const games = database.ref("multiplayerGames");
+        const deletedWaitingGames = await deleteExpired(
+            games, "lastActivityAt", now - LOBBY_RETENTION, releaseGameReservations,
+        );
+        const deletedMultiplayerGames = await deleteExpired(
+            games, "lastGameplayAt", now - GAME_RETENTION, releaseGameReservations,
+        );
+        const deletedCodes = await scanByKey(database.ref("multiplayerLobbyCodes"), (entry) =>
+            cleanReservation(entry, games, now, (game) => game.child("lobbyCode").val() === entry.key),
+        );
+        const deletedRequests = await scanByKey(database.ref("multiplayerRequests"), (user) =>
+            scanByKey(user.ref, (entry) => cleanReservation(entry, games, now, (game) =>
+                game.child("host").val() === user.key && game.child("creatorRequestId").val() === entry.key)),
+        );
+        logger.info("Multiplayer cleanup completed", {
+            deletedLobbies, deletedGames, deletedWaitingGames, deletedMultiplayerGames,
+            deletedCodes, deletedRequests,
         });
-        const deletedWaitingGames = await deleteExpired(database.ref("multiplayerGames"), "lastActivityAt", now - LOBBY_RETENTION, () => now - LOBBY_RETENTION, async (game) => {
-            await releaseCode(game.lobbyCode, game.key);
-            await releaseRequest(game.host, game.creatorRequestId, game.key);
-        });
-        const deletedMultiplayerGames = await deleteExpired(database.ref("multiplayerGames"), "lastGameplayAt", now - FINISHED_GAME_RETENTION, (game) => {
-            if (game.status === "FINISHED") return now - FINISHED_GAME_RETENTION;
-            return now - UNFINISHED_GAME_RETENTION;
-        }, async (game) => {
-            await releaseCode(game.lobbyCode, game.key);
-            await releaseRequest(game.host, game.creatorRequestId, game.key);
-        });
-        logger.info("Multiplayer cleanup completed", { deletedLobbies, deletedGames, deletedWaitingGames, deletedMultiplayerGames });
     },
 );
 
-async function deleteExpired(collection, timestampField, latestCutoff, cutoffFor, beforeDelete = async () => {}) {
-    const ordered = collection.orderByChild(timestampField).endAt(latestCutoff);
-    const isExpired = (record) => Number.isSafeInteger(record?.[timestampField]) && record[timestampField] > 0 && record[timestampField] <= cutoffFor(record);
+async function deleteExpired(collection, timestampField, cutoff, afterDelete = async () => {}) {
+    const ordered = collection.orderByChild(timestampField).endAt(cutoff);
+    const isExpired = (record) => {
+        const timestamp = record?.[timestampField];
+        return Number.isSafeInteger(timestamp) && timestamp > 0 && timestamp <= cutoff;
+    };
     let query = ordered.startAt(1).limitToFirst(PAGE_SIZE);
     let deleted = 0;
     while (true) {
@@ -355,14 +357,15 @@ async function deleteExpired(collection, timestampField, latestCutoff, cutoffFor
         for (let offset = 0; offset < candidates.length; offset += CONCURRENT_DELETIONS) {
             const batch = candidates.slice(offset, offset + CONCURRENT_DELETIONS);
             const results = await Promise.all(batch.map(async (entry) => {
-                let expired = false;
+                let deletedRecord;
                 const result = await entry.ref.transaction((record) => {
-                    expired = isExpired(record);
-                    if (record === null || expired) return null;
+                    deletedRecord = isExpired(record) ? record : undefined;
+                    if (record === null || deletedRecord) return null;
                     return undefined;
                 }, undefined, false);
-                if (result.committed && expired) await beforeDelete({ ...entry.val(), key: entry.key });
-                return result.committed && expired;
+                if (!result.committed || !deletedRecord) return false;
+                await afterDelete(deletedRecord, entry.key);
+                return true;
             }));
             deleted += results.filter(Boolean).length;
         }
@@ -431,7 +434,68 @@ function gameRef(key) {
 function memberSlot(game, uid) { const slot = game.memberIds?.[uid]; return typeof slot === "string" && game.players?.[slot]?.user?.id === uid ? slot : null; }
 function isMember(game, uid) { return memberSlot(game, uid) !== null; }
 function removeMember(game, uid) { const slot = memberSlot(game, uid); if (slot === null) return; delete game.players[slot]; delete game.memberIds[uid]; delete game.onlinePlayerIds?.[uid]; }
-async function releaseCode(code, key) { if (typeof code === "string") await getDatabase().ref(`multiplayerLobbyCodes/${code}`).transaction((value) => value === key ? null : undefined, undefined, false); }
-async function releaseRequest(uid, requestId, key) { if (typeof uid === "string" && typeof requestId === "string") await getDatabase().ref(`multiplayerRequests/${uid}/${requestId}`).transaction((value) => value === key ? null : undefined, undefined, false); }
+function reservationKey(value) {
+    return typeof value === "string" ? value : value?.key;
+}
+
+async function releaseReservation(ref, key) {
+    await ref.transaction((value) => {
+        // The SDK can pass null before loading the value from the server.
+        if (value === null || reservationKey(value) === key) return null;
+        return undefined;
+    }, undefined, false);
+}
+
+async function releaseGameReservations(game, key) {
+    const database = getDatabase();
+    const pending = [];
+    if (typeof game.lobbyCode === "string") {
+        pending.push(releaseReservation(database.ref(`multiplayerLobbyCodes/${game.lobbyCode}`), key));
+    }
+    if (typeof game.host === "string" && typeof game.creatorRequestId === "string") {
+        pending.push(releaseReservation(database.ref(`multiplayerRequests/${game.host}/${game.creatorRequestId}`), key));
+    }
+    await Promise.all(pending);
+}
+
+async function scanByKey(ref, processEntry) {
+    const ordered = ref.orderByKey();
+    let query = ordered.limitToFirst(PAGE_SIZE);
+    let count = 0;
+    while (true) {
+        const entries = [];
+        (await query.get()).forEach((entry) => { entries.push(entry); });
+        for (let offset = 0; offset < entries.length; offset += CONCURRENT_DELETIONS) {
+            const batch = entries.slice(offset, offset + CONCURRENT_DELETIONS);
+            const counts = await Promise.all(batch.map(processEntry));
+            count += counts.reduce((total, value) => total + value, 0);
+        }
+        if (entries.length < PAGE_SIZE) return count;
+        query = ordered.startAfter(entries.at(-1).key).limitToFirst(PAGE_SIZE);
+    }
+}
+
+async function cleanReservation(entry, games, now, matches) {
+    const reservation = entry.val();
+    const key = reservationKey(reservation);
+    if (!key) return 0;
+    const reservedAt = reservation?.reservedAt;
+    if (typeof reservedAt === "number" && now - reservedAt < RESERVATION_GRACE_PERIOD) return 0;
+    const game = await games.child(key).get();
+    if (game.exists() && matches(game)) return 0;
+
+    // Legacy reservations have no timestamp. Give a pending creation time to finish.
+    let deleted = false;
+    const result = await entry.ref.transaction((current) => {
+        deleted = false;
+        if (current === null) return null;
+        if (reservationKey(current) !== key || current?.reservedAt !== reservedAt) return undefined;
+        if (typeof reservedAt !== "number") return { key, reservedAt: now };
+        deleted = true;
+        return null;
+    }, undefined, false);
+    return result.committed && deleted ? 1 : 0;
+}
+
 function arrayFromFirebase(value) { return Array.isArray(value) ? value : Object.keys(value ?? {}).sort((a, b) => Number(a) - Number(b)).map((key) => value[key]); }
 function shuffle(items) { for (let i = items.length - 1; i > 0; i -= 1) { const j = randomInt(i + 1); [items[i], items[j]] = [items[j], items[i]]; } }
