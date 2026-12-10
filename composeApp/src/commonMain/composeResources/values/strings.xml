@@ -16,6 +16,14 @@
     <string name="achievement_turn_score_400_description">Наберите не менее 400 очков за один ход.</string>
     <string name="achievement_turn_score_500_title">Получить 500 очков за ход</string>
     <string name="achievement_turn_score_500_description">Наберите не менее 500 очков за один ход.</string>
+    <string name="achievement_turn_score_600_title">Получить 600 очков за ход</string>
+    <string name="achievement_turn_score_600_description">Наберите не менее 600 очков за один ход.</string>
+    <string name="achievement_turn_score_700_title">Получить 700 очков за ход</string>
+    <string name="achievement_turn_score_700_description">Наберите не менее 700 очков за один ход.</string>
+    <string name="achievement_turn_score_800_title">Получить 800 очков за ход</string>
+    <string name="achievement_turn_score_800_description">Наберите не менее 800 очков за один ход.</string>
+    <string name="achievement_turn_score_900_title">Получить 900 очков за ход</string>
+    <string name="achievement_turn_score_900_description">Наберите не менее 900 очков за один ход.</string>
     <string name="achievement_turn_score_1000_title">Получить 1000 очков за ход</string>
     <string name="achievement_turn_score_1000_description">Наберите не менее 1000 очков за один ход.</string>
     <string name="achievement_game_score_minus_1000_title">Достигнуть счёта −1000 очков</string>

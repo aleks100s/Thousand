@@ -22,6 +22,14 @@ import thousand.composeapp.generated.resources.achievement_turn_score_400_descri
 import thousand.composeapp.generated.resources.achievement_turn_score_400_title
 import thousand.composeapp.generated.resources.achievement_turn_score_500_description
 import thousand.composeapp.generated.resources.achievement_turn_score_500_title
+import thousand.composeapp.generated.resources.achievement_turn_score_600_description
+import thousand.composeapp.generated.resources.achievement_turn_score_600_title
+import thousand.composeapp.generated.resources.achievement_turn_score_700_description
+import thousand.composeapp.generated.resources.achievement_turn_score_700_title
+import thousand.composeapp.generated.resources.achievement_turn_score_800_description
+import thousand.composeapp.generated.resources.achievement_turn_score_800_title
+import thousand.composeapp.generated.resources.achievement_turn_score_900_description
+import thousand.composeapp.generated.resources.achievement_turn_score_900_title
 import thousand.composeapp.generated.resources.achievement_turn_score_1000_description
 import thousand.composeapp.generated.resources.achievement_turn_score_1000_title
 import thousand.composeapp.generated.resources.achievement_game_score_minus_1000_description
@@ -111,6 +119,30 @@ object AchievementCatalog {
             AchievementId.TurnScore500,
             Res.string.achievement_turn_score_500_title,
             Res.string.achievement_turn_score_500_description,
+            AchievementVisibility.Public,
+        ),
+        AchievementDefinition(
+            AchievementId.TurnScore600,
+            Res.string.achievement_turn_score_600_title,
+            Res.string.achievement_turn_score_600_description,
+            AchievementVisibility.Public,
+        ),
+        AchievementDefinition(
+            AchievementId.TurnScore700,
+            Res.string.achievement_turn_score_700_title,
+            Res.string.achievement_turn_score_700_description,
+            AchievementVisibility.Public,
+        ),
+        AchievementDefinition(
+            AchievementId.TurnScore800,
+            Res.string.achievement_turn_score_800_title,
+            Res.string.achievement_turn_score_800_description,
+            AchievementVisibility.Public,
+        ),
+        AchievementDefinition(
+            AchievementId.TurnScore900,
+            Res.string.achievement_turn_score_900_title,
+            Res.string.achievement_turn_score_900_description,
             AchievementVisibility.Public,
         ),
         AchievementDefinition(

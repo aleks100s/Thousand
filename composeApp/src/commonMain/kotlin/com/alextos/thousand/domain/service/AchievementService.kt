@@ -206,6 +206,10 @@ class AchievementService(
             300 to AchievementId.TurnScore300,
             400 to AchievementId.TurnScore400,
             500 to AchievementId.TurnScore500,
+            600 to AchievementId.TurnScore600,
+            700 to AchievementId.TurnScore700,
+            800 to AchievementId.TurnScore800,
+            900 to AchievementId.TurnScore900,
             1000 to AchievementId.TurnScore1000,
         )
     }
