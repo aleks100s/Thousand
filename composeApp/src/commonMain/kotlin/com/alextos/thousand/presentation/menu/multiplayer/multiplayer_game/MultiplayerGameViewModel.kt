@@ -80,6 +80,7 @@ class MultiplayerGameViewModel(
     private var pendingGameFinish: RemoteGame? = null
     private var hasReturned = false
     private var isUserAwayFromGame = false
+    private var isDeletingGame = false
     private val shownReactionIds = mutableSetOf<String>()
 
     init {
@@ -88,6 +89,7 @@ class MultiplayerGameViewModel(
         viewModelScope.launch {
             multiplayerRepository.observeGame(gameId)
                 .catch { error ->
+                    if (isDeletingGame && error is LobbyNotFoundException) return@catch
                     _state.update { state ->
                         val lobby = state.lobby
                         if (error is LobbyNotFoundException && lobby != null) {
@@ -184,6 +186,7 @@ class MultiplayerGameViewModel(
             MultiplayerGameAction.Rematch -> rematch()
             MultiplayerGameAction.StartGame -> startGame()
             MultiplayerGameAction.LeaveGameScreen -> leaveGame()
+            MultiplayerGameAction.DeleteGame -> deleteGame()
             is MultiplayerGameAction.SendGameAction -> reduceGameAction(action.action)
             is MultiplayerGameAction.SendReaction -> sendReaction(action.reaction)
             is MultiplayerGameAction.ToggleNotifications -> toggleNotifications(action.isEnabled)
@@ -338,6 +341,25 @@ class MultiplayerGameViewModel(
             } catch (error: Exception) {
                 _events.emit(MultiplayerGameEvent.Error(error.message ?: "Не удалось выйти из игры"))
             } finally {
+                _state.update { it.copy(isLeaving = false) }
+            }
+        }
+    }
+
+    private fun deleteGame() {
+        if (!state.value.isHost || state.value.isLeaving) return
+        isDeletingGame = true
+        _state.update { it.copy(isLeaving = true) }
+        viewModelScope.launch {
+            try {
+                multiplayerRepository.deleteGame(gameId)
+                _events.emit(MultiplayerGameEvent.LeftGame)
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                _events.emit(MultiplayerGameEvent.Error(error.message ?: "Не удалось удалить игру"))
+            } finally {
+                isDeletingGame = false
                 _state.update { it.copy(isLeaving = false) }
             }
         }

@@ -82,6 +82,7 @@ fun GameView(
     onSettings: (() -> Unit)?,
     onScore: (() -> Unit)?,
     onExit: () -> Unit,
+    onDelete: (() -> Unit)? = null,
     messages: List<GameMessageBubble> = emptyList(),
     onMessageDismiss: (GameMessageBubble) -> Unit = {},
     controls: @Composable ColumnScope.() -> Unit = {},
@@ -192,7 +193,7 @@ fun GameView(
         ) {
             controls()
             if (presentation.ready) {
-                GameMenuButton(onRules, onSettings, onScore, onExit)
+                GameMenuButton(onRules, onSettings, onScore, onExit, onDelete)
             }
         }
         if (!presentation.ready) {

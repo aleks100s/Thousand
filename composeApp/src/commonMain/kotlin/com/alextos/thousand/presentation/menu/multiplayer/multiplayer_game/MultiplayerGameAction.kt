@@ -9,6 +9,8 @@ sealed interface MultiplayerGameAction {
         MultiplayerGameAction
     data object LeaveGameScreen :
         MultiplayerGameAction
+    data object DeleteGame :
+        MultiplayerGameAction
     data class SendGameAction(val action: GameAction) :
         MultiplayerGameAction
     data class SendReaction(val reaction: String) :

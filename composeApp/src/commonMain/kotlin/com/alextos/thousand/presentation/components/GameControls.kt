@@ -49,6 +49,7 @@ internal fun GameMenuButton(
     onSettings: (() -> Unit)?,
     onScore: (() -> Unit)?,
     onExit: () -> Unit,
+    onDelete: (() -> Unit)?,
 ) {
     var showMenu by remember { mutableStateOf(false) }
     TableButton(
@@ -59,7 +60,8 @@ internal fun GameMenuButton(
     }
     if (showMenu) {
         GameFieldDialog("Меню игры", onDismissRequest = { showMenu = false }) {
-            val actions = listOf("Правила" to onRules, "Настройки" to onSettings, "Счёт" to onScore, "Выйти из игры" to onExit)
+            val actions = listOf("Правила" to onRules, "Настройки" to onSettings, "Счёт" to onScore, "Выйти из игры" to onExit) +
+                listOfNotNull(onDelete?.let { "Удалить игру" to it })
             actions.forEach { (label, action) ->
                 TableButton(
                     onClick = {

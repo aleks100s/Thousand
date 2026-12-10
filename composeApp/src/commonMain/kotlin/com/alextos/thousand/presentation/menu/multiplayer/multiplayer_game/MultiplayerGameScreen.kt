@@ -8,8 +8,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -47,6 +49,7 @@ fun MultiplayerGameScreen(
     var isSettingsSheetVisible by remember { mutableStateOf(false) }
     var isScoreVisible by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
+    var isDeleteConfirmationVisible by remember { mutableStateOf(false) }
 
     fun leaveGame() {
         viewModel.onAction(MultiplayerGameAction.LeaveGameScreen)
@@ -156,6 +159,9 @@ fun MultiplayerGameScreen(
         onSettings = game?.let { { isSettingsSheetVisible = true } },
         onScore = game?.let { { isScoreVisible = true } },
         onExit = ::leaveGame,
+        onDelete = if (state.isHost && !state.isLeaving) {
+            { isDeleteConfirmationVisible = true }
+        } else null,
         messages = messages,
         onMessageDismiss = { messages.remove(it) },
     ) {
@@ -163,6 +169,23 @@ fun MultiplayerGameScreen(
             reactions = MultiplayerGameReactions,
             enabled = game != null && state.isReactionButtonEnabled,
             onReaction = { reaction -> viewModel.onAction(MultiplayerGameAction.SendReaction(reaction)) },
+        )
+    }
+
+    if (isDeleteConfirmationVisible) {
+        AlertDialog(
+            onDismissRequest = { isDeleteConfirmationVisible = false },
+            title = { Text("Удалить игру?") },
+            text = { Text("Игра будет удалена для всех участников.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    isDeleteConfirmationVisible = false
+                    viewModel.onAction(MultiplayerGameAction.DeleteGame)
+                }) { Text("Удалить") }
+            },
+            dismissButton = {
+                TextButton(onClick = { isDeleteConfirmationVisible = false }) { Text("Отмена") }
+            },
         )
     }
 
