@@ -7,6 +7,9 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface AchievementDao {
+    @Query("SELECT id FROM users WHERE kind = 2 LIMIT 1")
+    suspend fun mainUserId(): String?
+
     @Query(
         """
         SELECT * FROM unlocked_achievements

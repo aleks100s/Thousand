@@ -17,6 +17,12 @@ class RoomAchievementStore(
     private val achievementDao: AchievementDao,
     private val storage: KeyValueStorage,
 ) : AchievementStore {
+    override suspend fun playedGameCount(): Int = storage.getInt("played_games_count").first() ?: 0
+
+    override suspend fun savePlayedGameCount(count: Int) = storage.saveInt("played_games_count", count)
+
+    override suspend fun mainUserId(): String? = achievementDao.mainUserId()
+
     override fun observeUnlockedAchievements(): Flow<List<UnlockedAchievement>> =
         achievementDao.observeUnlockedAchievements().map { achievements ->
             achievements.mapNotNull { entity ->

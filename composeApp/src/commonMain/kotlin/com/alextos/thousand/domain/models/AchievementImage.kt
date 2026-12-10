@@ -10,6 +10,7 @@ import thousand.composeapp.generated.resources.achievement_55555
 import thousand.composeapp.generated.resources.achievement_66666
 import thousand.composeapp.generated.resources.achievement_chain
 import thousand.composeapp.generated.resources.achievement_score
+import thousand.composeapp.generated.resources.achievement_played_games
 import thousand.composeapp.generated.resources.achievement_zero
 import thousand.composeapp.generated.resources.achievements_win
 
@@ -23,5 +24,6 @@ enum class AchievementImage(val resource: DrawableResource) {
     Sixes(Res.drawable.achievement_66666),
     Chain(Res.drawable.achievement_chain),
     Score(Res.drawable.achievement_score),
+    PlayedGames(Res.drawable.achievement_played_games),
     Zero(Res.drawable.achievement_zero),
 }

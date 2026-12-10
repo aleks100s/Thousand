@@ -26,6 +26,16 @@
     <string name="achievement_turn_score_900_description">Наберите не менее 900 очков за один ход.</string>
     <string name="achievement_turn_score_1000_title">Получить 1000 очков за ход</string>
     <string name="achievement_turn_score_1000_description">Наберите не менее 1000 очков за один ход.</string>
+    <string name="achievement_played_games_5_title">Сыграть 5 игр</string>
+    <string name="achievement_played_games_5_description">Завершите 5 игр.</string>
+    <string name="achievement_played_games_10_title">Сыграть 10 игр</string>
+    <string name="achievement_played_games_10_description">Завершите 10 игр.</string>
+    <string name="achievement_played_games_25_title">Сыграть 25 игр</string>
+    <string name="achievement_played_games_25_description">Завершите 25 игр.</string>
+    <string name="achievement_played_games_50_title">Сыграть 50 игр</string>
+    <string name="achievement_played_games_50_description">Завершите 50 игр.</string>
+    <string name="achievement_played_games_100_title">Сыграть 100 игр</string>
+    <string name="achievement_played_games_100_description">Завершите 100 игр.</string>
     <string name="achievement_game_score_minus_1000_title">Достигнуть счёта −1000 очков</string>
     <string name="achievement_game_score_minus_1000_description">Доведите общий счёт до −1000 очков или ниже.</string>
     <string name="achievement_game_score_2000_title">Достигнуть счёта 2000 очков</string>

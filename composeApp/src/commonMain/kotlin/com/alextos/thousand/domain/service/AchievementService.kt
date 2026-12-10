@@ -23,6 +23,7 @@ class AchievementService(
 ) {
     private val notifications = Channel<AchievementId>(Channel.UNLIMITED)
     private val onlineProgressMutex = Mutex()
+    private val playedGamesMutex = Mutex()
 
     val unlockNotifications: Flow<AchievementId> = notifications.receiveAsFlow()
 
@@ -53,8 +54,10 @@ class AchievementService(
     suspend fun onLocalGameFinished(game: Game, turns: List<Turn>): List<AchievementId> {
         val player = game.players.firstOrNull { it.isMain() } ?: return emptyList()
         val userId = player.user.id
+        val playedGames = incrementPlayedGames()
         val personalTurns = turns.filter { it.player.user.id == userId }
         val eligible = buildSet {
+            addPlayedGames(playedGames)
             if (player.isWinner) {
                 if (game.players.any { it.isBot() }) add(AchievementId.BotWin)
                 if (turns.any { it.hasPitFall(userId) }) add(AchievementId.WinAfterPit)
@@ -116,7 +119,15 @@ class AchievementService(
         onOnlineTurnSaved(game, accountId)
         onlineProgressMutex.withLock {
             val progress = store.getOnlineProgress(accountId, finalTurn.roundId)
+            val playedGames = if (!progress.gameCounted && store.mainUserId() == accountId) {
+                incrementPlayedGames().also {
+                    store.saveOnlineProgress(accountId, finalTurn.roundId, progress.copy(gameCounted = true))
+                }
+            } else {
+                store.playedGameCount()
+            }
             val eligible = buildSet {
+                addPlayedGames(playedGames)
                 if (player.isWinner) {
                     add(AchievementId.MultiplayerWin)
                     if (progress.pitFalls > 0) add(AchievementId.WinAfterPit)
@@ -156,6 +167,10 @@ class AchievementService(
         }
     }
 
+    private suspend fun incrementPlayedGames(): Int = playedGamesMutex.withLock {
+        (store.playedGameCount() + 1).also { store.savePlayedGameCount(it) }
+    }
+
     private suspend fun unlock(userId: String, eligible: Set<AchievementId>): List<AchievementId> =
         eligible.filter { store.unlockForMainUser(userId, it) }
 
@@ -170,6 +185,12 @@ class AchievementService(
     private fun MutableSet<AchievementId>.addTurnScore(total: Int) {
         turnScoreAchievements.forEach { (threshold, achievement) ->
             if (total >= threshold) add(achievement)
+        }
+    }
+
+    private fun MutableSet<AchievementId>.addPlayedGames(count: Int) {
+        playedGamesAchievements.forEach { (threshold, achievement) ->
+            if (count >= threshold) add(achievement)
         }
     }
 
@@ -211,6 +232,14 @@ class AchievementService(
             800 to AchievementId.TurnScore800,
             900 to AchievementId.TurnScore900,
             1000 to AchievementId.TurnScore1000,
+        )
+
+        val playedGamesAchievements = listOf(
+            5 to AchievementId.PlayedGames5,
+            10 to AchievementId.PlayedGames10,
+            25 to AchievementId.PlayedGames25,
+            50 to AchievementId.PlayedGames50,
+            100 to AchievementId.PlayedGames100,
         )
     }
 }

@@ -32,6 +32,16 @@ import thousand.composeapp.generated.resources.achievement_turn_score_900_descri
 import thousand.composeapp.generated.resources.achievement_turn_score_900_title
 import thousand.composeapp.generated.resources.achievement_turn_score_1000_description
 import thousand.composeapp.generated.resources.achievement_turn_score_1000_title
+import thousand.composeapp.generated.resources.achievement_played_games_5_description
+import thousand.composeapp.generated.resources.achievement_played_games_5_title
+import thousand.composeapp.generated.resources.achievement_played_games_10_description
+import thousand.composeapp.generated.resources.achievement_played_games_10_title
+import thousand.composeapp.generated.resources.achievement_played_games_25_description
+import thousand.composeapp.generated.resources.achievement_played_games_25_title
+import thousand.composeapp.generated.resources.achievement_played_games_50_description
+import thousand.composeapp.generated.resources.achievement_played_games_50_title
+import thousand.composeapp.generated.resources.achievement_played_games_100_description
+import thousand.composeapp.generated.resources.achievement_played_games_100_title
 import thousand.composeapp.generated.resources.achievement_game_score_minus_1000_description
 import thousand.composeapp.generated.resources.achievement_game_score_minus_1000_title
 import thousand.composeapp.generated.resources.achievement_game_score_2000_description
@@ -149,6 +159,36 @@ object AchievementCatalog {
             AchievementId.TurnScore1000,
             Res.string.achievement_turn_score_1000_title,
             Res.string.achievement_turn_score_1000_description,
+            AchievementVisibility.Public,
+        ),
+        AchievementDefinition(
+            AchievementId.PlayedGames5,
+            Res.string.achievement_played_games_5_title,
+            Res.string.achievement_played_games_5_description,
+            AchievementVisibility.Public,
+        ),
+        AchievementDefinition(
+            AchievementId.PlayedGames10,
+            Res.string.achievement_played_games_10_title,
+            Res.string.achievement_played_games_10_description,
+            AchievementVisibility.Public,
+        ),
+        AchievementDefinition(
+            AchievementId.PlayedGames25,
+            Res.string.achievement_played_games_25_title,
+            Res.string.achievement_played_games_25_description,
+            AchievementVisibility.Public,
+        ),
+        AchievementDefinition(
+            AchievementId.PlayedGames50,
+            Res.string.achievement_played_games_50_title,
+            Res.string.achievement_played_games_50_description,
+            AchievementVisibility.Public,
+        ),
+        AchievementDefinition(
+            AchievementId.PlayedGames100,
+            Res.string.achievement_played_games_100_title,
+            Res.string.achievement_played_games_100_description,
             AchievementVisibility.Public,
         ),
         AchievementDefinition(

@@ -8,4 +8,5 @@ data class OnlineAchievementProgress(
     val personalTurns: Int = 0,
     val pitFalls: Int = 0,
     val hadZeroTurn: Boolean = false,
+    val gameCounted: Boolean = false,
 )
