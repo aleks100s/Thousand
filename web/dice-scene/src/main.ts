@@ -72,6 +72,7 @@ const diceColors = {
   space: { body: '#101b49', pip: '#ffffff' },
   brick: { body: '#a44d39', pip: '#ffffff' },
   cake: { body: '#f5d2ad', pip: '#ffffff' },
+  brass: { body: '#bb8c46', pip: '#ffffff' },
   fire: { body: '#e75e22', pip: '#151515' },
   iron: { body: '#9ea3a8', pip: '#535c66' },
   rotten: { body: '#f4eedd', pip: '#ffffff' },
@@ -321,6 +322,52 @@ try {
   cakeContext.stroke();
   const cakeTexture = new THREE.CanvasTexture(cakeCanvas);
   cakeTexture.colorSpace = THREE.SRGBColorSpace;
+  const brassCanvas = document.createElement('canvas');
+  brassCanvas.width = brassCanvas.height = 256;
+  const brassContext = brassCanvas.getContext('2d')!;
+  const brassGradient = brassContext.createLinearGradient(0, 0, 256, 256);
+  brassGradient.addColorStop(0, '#e2bc6c');
+  brassGradient.addColorStop(1, '#755025');
+  brassContext.fillStyle = brassGradient;
+  brassContext.fillRect(0, 0, 256, 256);
+  for (const [x, y, size] of [[.20, .22, .20], [.73, .68, .23], [.72, .20, .13]]) {
+    const cx = x * 256, cy = y * 256, radius = size * 256;
+    brassContext.beginPath();
+    for (let index = 0; index < 48; index++) {
+      const angle = index * 2 * Math.PI / 48;
+      const toothRadius = index % 4 === 1 || index % 4 === 2 ? radius : radius * .8;
+      const px = cx + Math.cos(angle) * toothRadius, py = cy + Math.sin(angle) * toothRadius;
+      if (index === 0) brassContext.moveTo(px, py); else brassContext.lineTo(px, py);
+    }
+    brassContext.closePath();
+    brassContext.fillStyle = '#755024';
+    brassContext.fill();
+    brassContext.strokeStyle = '#edc676';
+    brassContext.lineWidth = 256 * .009;
+    brassContext.stroke();
+    brassContext.beginPath();
+    brassContext.arc(cx, cy, radius * .68, 0, Math.PI * 2);
+    brassContext.fillStyle = '#bd8d42';
+    brassContext.fill();
+    brassContext.beginPath();
+    brassContext.arc(cx, cy, radius * .48, 0, Math.PI * 2);
+    brassContext.strokeStyle = '#68431d';
+    brassContext.lineWidth = 256 * .012;
+    brassContext.stroke();
+    brassContext.beginPath();
+    brassContext.arc(cx, cy, radius * .14, 0, Math.PI * 2);
+    brassContext.fillStyle = '#5a3919';
+    brassContext.fill();
+    for (let index = 0; index < 4; index++) {
+      const angle = index * Math.PI / 2;
+      brassContext.beginPath();
+      brassContext.moveTo(cx + Math.cos(angle) * radius * .18, cy + Math.sin(angle) * radius * .18);
+      brassContext.lineTo(cx + Math.cos(angle) * radius * .45, cy + Math.sin(angle) * radius * .45);
+      brassContext.stroke();
+    }
+  }
+  const brassTexture = new THREE.CanvasTexture(brassCanvas);
+  brassTexture.colorSpace = THREE.SRGBColorSpace;
   const goldTexture = loadFaceTexture(shineGold);
   const faceTextures: Partial<Record<DiceSkin, THREE.Texture>> = {
     wooden: loadFaceTexture(woodGrain),
@@ -338,6 +385,7 @@ try {
     space: spaceTexture,
     brick: brickTexture,
     cake: cakeTexture,
+    brass: brassTexture,
     flower: loadFaceTexture(flowerLeaves),
     mummy: loadFaceTexture(mummyBandages),
     luck: goldTexture,
@@ -632,6 +680,22 @@ try {
   const cherryTexture = new THREE.CanvasTexture(cherryCanvas);
   cherryTexture.colorSpace = THREE.SRGBColorSpace;
 
+  const brassPipCanvas = document.createElement('canvas');
+  brassPipCanvas.width = brassPipCanvas.height = 128;
+  const brassPipContext = brassPipCanvas.getContext('2d')!;
+  brassPipContext.fillStyle = '#e7c77f';
+  brassPipContext.fillRect(0, 0, 128, 128);
+  const brassPipGradient = brassPipContext.createRadialGradient(54, 53, 0, 54, 53, 54);
+  brassPipGradient.addColorStop(0, '#31200f');
+  brassPipGradient.addColorStop(.5, '#604019');
+  brassPipGradient.addColorStop(1, '#93662d');
+  brassPipContext.fillStyle = brassPipGradient;
+  brassPipContext.beginPath();
+  brassPipContext.arc(64, 64, 51, 0, Math.PI * 2);
+  brassPipContext.fill();
+  const brassPipTexture = new THREE.CanvasTexture(brassPipCanvas);
+  brassPipTexture.colorSpace = THREE.SRGBColorSpace;
+
   const pipTextures: Partial<Record<DiceSkin, THREE.Texture>> = {
     rotten: holeTexture,
     monster: eyeTexture,
@@ -644,6 +708,7 @@ try {
     space: planetTexture,
     brick: brickHoleTexture,
     cake: cherryTexture,
+    brass: brassPipTexture,
   };
 
   const eyeRadius = .105;
@@ -713,6 +778,7 @@ try {
     space: new THREE.PlaneGeometry(.24, .24),
     brick: new THREE.PlaneGeometry(.23, .23),
     cake: new THREE.PlaneGeometry(.29, .29),
+    brass: new THREE.CircleGeometry(.085, 24),
     luck: new THREE.ShapeGeometry(cloverShape).scale(.11, .11, 1),
     leopard: new THREE.ShapeGeometry(leopardSpot).scale(.099, .099, 1),
   };
@@ -771,7 +837,7 @@ try {
     const colors = diceColors[selectedSkin] ?? diceColors.standard;
     const iron = selectedSkin === 'iron';
     const shine = selectedSkin === 'shine';
-    const gold = shine || selectedSkin === 'luck';
+    const gold = shine || selectedSkin === 'luck' || selectedSkin === 'brass';
     const fluffy = selectedSkin === 'fluffy';
     const toy = selectedSkin === 'toy';
     const glass = selectedSkin === 'glass' || selectedSkin === 'transparent';

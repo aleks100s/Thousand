@@ -171,6 +171,7 @@ internal fun DiceFaceView(modifier: Modifier, dieValue: DieValue, skin: DiceSkin
                     DiceSkin.Space -> listOf(Color(0xFF263B7D), Color(0xFF0B102E))
                     DiceSkin.Brick -> listOf(Color(0xFFBD6046), Color(0xFF843C30))
                     DiceSkin.Cake -> listOf(Color(0xFFFFE9CF), Color(0xFFE6B98D))
+                    DiceSkin.Brass -> listOf(Color(0xFFE2BC6C), Color(0xFF755025))
                     else -> listOf(Color(0xFF303134), Color(0xFF0A0A0C))
                 },
                 start = faceOrigin,
@@ -188,6 +189,7 @@ internal fun DiceFaceView(modifier: Modifier, dieValue: DieValue, skin: DiceSkin
                 DiceSkin.Space -> .105f
                 DiceSkin.Brick -> .105f
                 DiceSkin.Cake -> .105f
+                DiceSkin.Brass -> .085f
                 else -> .075f
             }
             val pipCenters = pipPositions.getValue(dieValue).map { faceOrigin + it * side }
@@ -275,6 +277,23 @@ internal fun DiceFaceView(modifier: Modifier, dieValue: DieValue, skin: DiceSkin
                     close()
                 }
             } else null
+            val brassGears = if (skin == DiceSkin.Brass) {
+                listOf(Offset(.20f, .22f) to .20f, Offset(.73f, .68f) to .23f, Offset(.72f, .20f) to .13f)
+                    .map { (position, size) ->
+                        val gearCenter = faceOrigin + position * side
+                        val radius = size * side
+                        val gear = Path().apply {
+                            for (index in 0 until 48) {
+                                val angle = index * 2 * PI / 48
+                                val toothRadius = if (index % 4 in 1..2) radius else radius * .8f
+                                val point = gearCenter + Offset(cos(angle).toFloat(), sin(angle).toFloat()) * toothRadius
+                                if (index == 0) moveTo(point.x, point.y) else lineTo(point.x, point.y)
+                            }
+                            close()
+                        }
+                        Triple(gear, gearCenter, radius)
+                    }
+            } else emptyList()
             val pipColor = when (skin) {
                 DiceSkin.Winter -> Color(0xFF17536B)
                 DiceSkin.Starry -> Color(0xFFFFC656)
@@ -350,6 +369,22 @@ internal fun DiceFaceView(modifier: Modifier, dieValue: DieValue, skin: DiceSkin
                         drawPath(cakeIcing, Color(0xFFD98DA1), style = Stroke(side * .012f))
                     }
                 }
+                if (brassGears.isNotEmpty()) {
+                    clipPath(faceOutline) {
+                        brassGears.forEach { (gear, gearCenter, radius) ->
+                            drawPath(gear, Color(0xFF755024))
+                            drawPath(gear, Color(0xFFEDC676), style = Stroke(side * .009f))
+                            drawCircle(Color(0xFFBD8D42), radius * .68f, gearCenter)
+                            drawCircle(Color(0xFF68431D), radius * .48f, gearCenter, style = Stroke(side * .012f))
+                            drawCircle(Color(0xFF5A3919), radius * .14f, gearCenter)
+                            for (index in 0 until 4) {
+                                val angle = index * PI / 2
+                                val direction = Offset(cos(angle).toFloat(), sin(angle).toFloat())
+                                drawLine(Color(0xFF68431D), gearCenter + direction * radius * .18f, gearCenter + direction * radius * .45f, side * .012f)
+                            }
+                        }
+                    }
+                }
                 if (skin == DiceSkin.Space) {
                     clipPath(faceOutline) {
                         drawCircle(
@@ -384,6 +419,18 @@ internal fun DiceFaceView(modifier: Modifier, dieValue: DieValue, skin: DiceSkin
                     drawPath(faceOutline, Color(0x50E4F8FF), style = Stroke(side * .015f))
                 }
                 when (skin) {
+                    DiceSkin.Brass -> pipCenters.forEach { center ->
+                        drawCircle(Color(0xFFE7C77F), pipRadius, center)
+                        drawCircle(
+                            brush = Brush.radialGradient(
+                                listOf(Color(0xFF31200F), Color(0xFF604019), Color(0xFF93662D)),
+                                center = center - Offset(.16f, .18f) * pipRadius,
+                                radius = pipRadius * .85f,
+                            ),
+                            radius = pipRadius * .8f,
+                            center = center,
+                        )
+                    }
                     DiceSkin.Cake -> pipCenters.forEach { center ->
                         val stem = Path().apply {
                             moveTo(center.x, center.y - pipRadius * .5f)

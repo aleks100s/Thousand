@@ -148,7 +148,7 @@ fun SingleDieView(
         DiceSkin.Rotten, DiceSkin.Shine, DiceSkin.Monster, DiceSkin.Mystic, DiceSkin.Fluffy,
         DiceSkin.Plush, DiceSkin.Bone, DiceSkin.Toy, DiceSkin.Glass, DiceSkin.Love, DiceSkin.Flower,
         DiceSkin.Mummy, DiceSkin.Luck, DiceSkin.Leopard, DiceSkin.Spider, DiceSkin.Space, DiceSkin.Brick,
-        DiceSkin.Cake, DiceSkin.Transparent -> {
+        DiceSkin.Cake, DiceSkin.Transparent, DiceSkin.Brass -> {
             DiceFaceView(modifier, dieValue, skin, contentDescription)
             return
         }
