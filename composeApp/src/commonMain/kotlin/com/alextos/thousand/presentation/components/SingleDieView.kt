@@ -2,6 +2,7 @@ package com.alextos.thousand.presentation.components
 
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.background
@@ -15,6 +16,10 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.CompositingStrategy
@@ -68,6 +73,24 @@ private val classicPipColors = ColorFilter.colorMatrix(
     ),
 )
 
+private val digitalSegments = listOf(
+    Offset(.35f, .22f) to Offset(.65f, .22f),
+    Offset(.69f, .26f) to Offset(.69f, .46f),
+    Offset(.69f, .54f) to Offset(.69f, .74f),
+    Offset(.35f, .78f) to Offset(.65f, .78f),
+    Offset(.31f, .54f) to Offset(.31f, .74f),
+    Offset(.31f, .26f) to Offset(.31f, .46f),
+    Offset(.35f, .5f) to Offset(.65f, .5f),
+)
+private val digitalDigits = listOf(
+    listOf(1, 2),
+    listOf(0, 1, 6, 4, 3),
+    listOf(0, 1, 6, 2, 3),
+    listOf(5, 6, 1, 2),
+    listOf(0, 5, 6, 2, 3),
+    listOf(0, 5, 6, 4, 2, 3),
+)
+
 @Composable
 fun SingleDieView(
     modifier: Modifier = Modifier.size(32.dp),
@@ -75,6 +98,26 @@ fun SingleDieView(
     skin: DiceSkin = DiceSkin.Standard,
     contentDescription: String? = dieValue.value.toString(),
 ) {
+    if (skin == DiceSkin.Digital) {
+        val accessibility = if (contentDescription != null) Modifier.semantics {
+            this.contentDescription = contentDescription
+        } else Modifier
+        Canvas(modifier.then(accessibility)) {
+            val side = size.minDimension
+            val origin = Offset((size.width - side) / 2, (size.height - side) / 2)
+            drawRoundRect(
+                brush = Brush.linearGradient(listOf(Color(0xFF33393D), Color(0xFF101416)), origin, origin + Offset(side, side)),
+                topLeft = origin,
+                size = Size(side, side),
+                cornerRadius = CornerRadius(side * .18f),
+            )
+            digitalDigits[dieValue.ordinal].forEach { index ->
+                val (start, end) = digitalSegments[index]
+                drawLine(Color(0xFFFF4A3E), origin + start * side, origin + end * side, side * .075f, cap = StrokeCap.Square)
+            }
+        }
+        return
+    }
     if (skin == DiceSkin.Roman) {
         val shape = RoundedCornerShape(18)
         val accessibility = if (contentDescription != null) Modifier.semantics {

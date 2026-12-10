@@ -8,6 +8,7 @@ enum class DiceSkin(val storageId: String) {
     Starry("starry"),
     Winter("winter"),
     Roman("roman"),
+    Digital("digital"),
     Fire("fire"),
     Iron("iron"),
     Rotten("rotten"),

@@ -67,6 +67,7 @@ const diceColors = {
   starry: { body: '#101212', pip: '#ffc656' },
   winter: { body: '#224d94', pip: '#8de2ff' },
   roman: { body: '#801b29', pip: '#ffd978' },
+  digital: { body: '#202629', pip: '#ff4a3e' },
   fire: { body: '#e75e22', pip: '#151515' },
   iron: { body: '#9ea3a8', pip: '#535c66' },
   rotten: { body: '#f4eedd', pip: '#ffffff' },
@@ -519,11 +520,41 @@ try {
     texture.colorSpace = THREE.SRGBColorSpace;
     return new THREE.MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false });
   });
+  const digitalSegments = [
+    [[.35, .22], [.65, .22]], [[.69, .26], [.69, .46]],
+    [[.69, .54], [.69, .74]], [[.35, .78], [.65, .78]],
+    [[.31, .54], [.31, .74]], [[.31, .26], [.31, .46]],
+    [[.35, .5], [.65, .5]],
+  ];
+  const digitalDigits = [[1, 2], [0, 1, 6, 4, 3], [0, 1, 6, 2, 3],
+    [5, 6, 1, 2], [0, 5, 6, 2, 3], [0, 5, 6, 4, 2, 3]];
+  const digitalMaterials = digitalDigits.map(segments => {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 256;
+    const context = canvas.getContext('2d')!;
+    context.strokeStyle = '#ff4a3e';
+    context.lineWidth = 256 * .075;
+    context.lineCap = 'square';
+    segments.forEach(index => {
+      const [start, end] = digitalSegments[index];
+      context.beginPath();
+      context.moveTo(start[0] * 256, start[1] * 256);
+      context.lineTo(end[0] * 256, end[1] * 256);
+      context.stroke();
+    });
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    return new THREE.MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false });
+  });
 
   function applySkin(skin?: DiceSkin) {
     const selectedSkin = skin ?? 'standard';
-    pips.forEach(pip => { pip.visible = selectedSkin !== 'roman'; });
-    numerals.forEach(numeral => { numeral.visible = selectedSkin === 'roman'; });
+    const numbered = selectedSkin === 'roman' || selectedSkin === 'digital';
+    pips.forEach(pip => { pip.visible = !numbered; });
+    numerals.forEach((numeral, index) => {
+      numeral.visible = numbered;
+      if (numbered) numeral.material = (selectedSkin === 'digital' ? digitalMaterials : numeralMaterials)[index % 6];
+    });
     const colors = diceColors[selectedSkin] ?? diceColors.standard;
     const iron = selectedSkin === 'iron';
     const shine = selectedSkin === 'shine';
@@ -734,14 +765,14 @@ try {
           const pip = new THREE.Mesh(pipGeometry, pipMaterial);
           pip.position.copy(new THREE.Vector3(x, y, .501).applyQuaternion(rotation));
           pip.quaternion.copy(pipRotation);
-          pip.visible = config.skin !== 'roman';
+          pip.visible = config.skin !== 'roman' && config.skin !== 'digital';
           die.add(pip);
           pips.push(pip);
         });
-        const numeral = new THREE.Mesh(numeralGeometry, numeralMaterials[index]);
+        const numeral = new THREE.Mesh(numeralGeometry, (config.skin === 'digital' ? digitalMaterials : numeralMaterials)[index]);
         numeral.position.copy(normal).multiplyScalar(.502);
         numeral.quaternion.copy(pipRotation);
-        numeral.visible = config.skin === 'roman';
+        numeral.visible = config.skin === 'roman' || config.skin === 'digital';
         die.add(numeral);
         numerals.push(numeral);
       });
