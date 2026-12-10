@@ -95,6 +95,40 @@ const diceColors = {
 };
 const toyFaceColors = ['#f87171', '#ffd359', '#6ad49f', '#63c8f4', '#b38cf0', '#ff9dc4'];
 type DiceSkin = keyof typeof diceColors;
+const scoringColors: Record<DiceSkin, string> = {
+  standard: designColors.Scoring,
+  inverted: '#E5F0F0',
+  wooden: '#E9B878',
+  red: '#F05A68',
+  starry: '#FFC656',
+  winter: '#8ED6E8',
+  roman: '#FFD978',
+  digital: '#FF4A3E',
+  spider: '#C9D0D0',
+  space: '#62E6DF',
+  brick: '#E8896E',
+  cake: '#F47A9B',
+  brass: '#E2BC6C',
+  building_blocks: '#FFD359',
+  fire: '#FF9B42',
+  iron: '#B8CBD7',
+  rotten: '#A4BD6B',
+  shine: '#FFE08A',
+  monster: '#D58BCB',
+  classic: '#EF6673',
+  mystic: '#8CEA50',
+  fluffy: '#F3C39D',
+  plush: '#A3E4DA',
+  bone: '#E9D5B3',
+  toy: '#63C8F4',
+  glass: '#A8E5F0',
+  transparent: '#D8E4E8',
+  love: '#F5A6C7',
+  flower: '#8DCE88',
+  mummy: '#E2C79C',
+  luck: '#58C792',
+  leopard: '#E9B86F',
+};
 type Configuration = { request: Request | null; bounds: Bounds; background: string; active: boolean; soundEnabled?: boolean; promptText?: string; isOpponentTurn?: boolean; header?: HeaderState | null; idleText?: string; messages?: SceneMessage[]; advice?: string | null; turnScore?: number; skin?: DiceSkin; isPreview?: boolean; safeTopInset?: number; notificationsRightInset?: number };
 type NativeWindow = Window & {
   DiceNative?: { postMessage(message: string): void };
@@ -854,6 +888,7 @@ try {
 
   function applySkin(skin?: DiceSkin) {
     const selectedSkin = skin ?? 'standard';
+    haloMaterials.forEach(material => material.color.set(scoringColors[selectedSkin] ?? scoringColors.standard));
     const numbered = selectedSkin === 'roman' || selectedSkin === 'digital';
     pips.forEach(pip => { pip.visible = !numbered; });
     numerals.forEach((numeral, index) => {
