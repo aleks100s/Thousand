@@ -69,6 +69,7 @@ import thousand.composeapp.generated.resources.dice_skin_roman
 import thousand.composeapp.generated.resources.dice_skin_shine
 import thousand.composeapp.generated.resources.dice_skin_save_error
 import thousand.composeapp.generated.resources.dice_skin_standard
+import thousand.composeapp.generated.resources.dice_skin_spider
 import thousand.composeapp.generated.resources.dice_skin_starry
 import thousand.composeapp.generated.resources.dice_skin_toy
 import thousand.composeapp.generated.resources.dice_skin_use_in_games
@@ -217,6 +218,7 @@ private fun DiceSkin.displayName(): String = stringResource(
         DiceSkin.Winter -> Res.string.dice_skin_winter
         DiceSkin.Roman -> Res.string.dice_skin_roman
         DiceSkin.Digital -> Res.string.dice_skin_digital
+        DiceSkin.Spider -> Res.string.dice_skin_spider
         DiceSkin.Fire -> Res.string.dice_skin_fire
         DiceSkin.Iron -> Res.string.dice_skin_iron
         DiceSkin.Rotten -> Res.string.dice_skin_rotten

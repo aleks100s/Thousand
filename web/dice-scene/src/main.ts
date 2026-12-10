@@ -68,6 +68,7 @@ const diceColors = {
   winter: { body: '#224d94', pip: '#8de2ff' },
   roman: { body: '#801b29', pip: '#ffd978' },
   digital: { body: '#202629', pip: '#ff4a3e' },
+  spider: { body: '#e4e0d5', pip: '#ffffff' },
   fire: { body: '#e75e22', pip: '#151515' },
   iron: { body: '#9ea3a8', pip: '#535c66' },
   rotten: { body: '#f4eedd', pip: '#ffffff' },
@@ -208,6 +209,37 @@ try {
   loveContext.stroke();
   const loveTexture = new THREE.CanvasTexture(loveCanvas);
   loveTexture.colorSpace = THREE.SRGBColorSpace;
+  const webCanvas = document.createElement('canvas');
+  webCanvas.width = webCanvas.height = 256;
+  const webContext = webCanvas.getContext('2d')!;
+  const webGradient = webContext.createLinearGradient(0, 0, 256, 256);
+  webGradient.addColorStop(0, '#f0ede3');
+  webGradient.addColorStop(1, '#cac6b9');
+  webContext.fillStyle = webGradient;
+  webContext.fillRect(0, 0, 256, 256);
+  webContext.strokeStyle = 'rgba(75, 75, 72, .6)';
+  webContext.lineWidth = 2.3;
+  const webX = 256 * .15;
+  const webY = 256 * .15;
+  webContext.beginPath();
+  for (let index = 0; index < 16; index++) {
+    const angle = index * 2 * Math.PI / 16;
+    webContext.moveTo(webX, webY);
+    webContext.lineTo(webX + Math.cos(angle) * 384, webY + Math.sin(angle) * 384);
+  }
+  for (let ring = 1; ring <= 13; ring++) {
+    const radius = 256 * ring * .105;
+    for (let index = 0; index <= 16; index++) {
+      const angle = index * 2 * Math.PI / 16;
+      const x = webX + Math.cos(angle) * radius;
+      const y = webY + Math.sin(angle) * radius;
+      if (index === 0) webContext.moveTo(x, y); else webContext.lineTo(x, y);
+    }
+    webContext.closePath();
+  }
+  webContext.stroke();
+  const webTexture = new THREE.CanvasTexture(webCanvas);
+  webTexture.colorSpace = THREE.SRGBColorSpace;
   const goldTexture = loadFaceTexture(shineGold);
   const faceTextures: Partial<Record<DiceSkin, THREE.Texture>> = {
     wooden: loadFaceTexture(woodGrain),
@@ -221,6 +253,7 @@ try {
     plush: loadFaceTexture(plushFabric),
     bone: loadFaceTexture(boneSurface),
     love: loveTexture,
+    spider: webTexture,
     flower: loadFaceTexture(flowerLeaves),
     mummy: loadFaceTexture(mummyBandages),
     luck: goldTexture,
@@ -427,6 +460,31 @@ try {
   const mummyEyeTexture = new THREE.CanvasTexture(mummyCanvas);
   mummyEyeTexture.colorSpace = THREE.SRGBColorSpace;
 
+  const spiderCanvas = document.createElement('canvas');
+  spiderCanvas.width = spiderCanvas.height = 128;
+  const spiderContext = spiderCanvas.getContext('2d')!;
+  const spiderRadius = 56;
+  spiderContext.strokeStyle = '#151515';
+  spiderContext.fillStyle = '#151515';
+  spiderContext.lineWidth = spiderRadius * .12;
+  spiderContext.lineCap = 'round';
+  for (const direction of [-1, 1]) {
+    for (let leg = 0; leg < 4; leg++) {
+      const y = (leg - 1.5) * .28;
+      spiderContext.beginPath();
+      spiderContext.moveTo(64 + direction * .15 * spiderRadius, 64 + y * .35 * spiderRadius);
+      spiderContext.lineTo(64 + direction * .52 * spiderRadius, 64 + (y - .12) * spiderRadius);
+      spiderContext.lineTo(64 + direction * .92 * spiderRadius, 64 + (y + .12) * spiderRadius);
+      spiderContext.stroke();
+    }
+  }
+  spiderContext.beginPath();
+  spiderContext.ellipse(64, 64 + .08 * spiderRadius, .30 * spiderRadius, .34 * spiderRadius, 0, 0, Math.PI * 2);
+  spiderContext.arc(64, 64 - .36 * spiderRadius, .22 * spiderRadius, 0, Math.PI * 2);
+  spiderContext.fill();
+  const spiderTexture = new THREE.CanvasTexture(spiderCanvas);
+  spiderTexture.colorSpace = THREE.SRGBColorSpace;
+
   const pipTextures: Partial<Record<DiceSkin, THREE.Texture>> = {
     rotten: holeTexture,
     monster: eyeTexture,
@@ -435,6 +493,7 @@ try {
     bone: skullTexture,
     flower: flowerTexture,
     mummy: mummyEyeTexture,
+    spider: spiderTexture,
   };
 
   const eyeRadius = .105;
@@ -500,6 +559,7 @@ try {
     love: new THREE.ShapeGeometry(heartShape).scale(.105, .105, 1),
     flower: new THREE.PlaneGeometry(.23, .23),
     mummy: new THREE.PlaneGeometry(.275, .275),
+    spider: new THREE.PlaneGeometry(.24, .24),
     luck: new THREE.ShapeGeometry(cloverShape).scale(.11, .11, 1),
     leopard: new THREE.ShapeGeometry(leopardSpot).scale(.099, .099, 1),
   };
@@ -587,7 +647,7 @@ try {
     }
     pipMaterial.roughness = shine || fluffy || selectedSkin === 'monster' ? .18 : iron ? .35 : .6;
     pipMaterial.metalness = iron ? .3 : 0;
-    pipMaterial.alphaTest = selectedSkin === 'bone' || selectedSkin === 'flower' || selectedSkin === 'mummy' ? .35 : 0;
+    pipMaterial.alphaTest = selectedSkin === 'bone' || selectedSkin === 'flower' || selectedSkin === 'mummy' || selectedSkin === 'spider' ? .35 : 0;
     const nextPipGeometry = pipGeometries[selectedSkin] ?? roundPipGeometry;
     if (nextPipGeometry !== pipGeometry) {
       pipGeometry = nextPipGeometry;
