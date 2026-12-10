@@ -19,7 +19,7 @@ enum class AchievementId(
     TurnScore900("turn_score_900", AchievementImage.Score, diceSkinReward = DiceSkin.Space),
     TurnScore1000("turn_score_1000", AchievementImage.Score, diceSkinReward = DiceSkin.Fire),
     PlayedGames5("played_games_5", AchievementImage.PlayedGames, diceSkinReward = DiceSkin.Brick),
-    PlayedGames10("played_games_10", AchievementImage.PlayedGames, diceSkinReward = DiceSkin.Standard),
+    PlayedGames10("played_games_10", AchievementImage.PlayedGames, diceSkinReward = DiceSkin.Cake),
     PlayedGames25("played_games_25", AchievementImage.PlayedGames, diceSkinReward = DiceSkin.Standard),
     PlayedGames50("played_games_50", AchievementImage.PlayedGames, diceSkinReward = DiceSkin.Standard),
     PlayedGames100("played_games_100", AchievementImage.PlayedGames, diceSkinReward = DiceSkin.Standard),

@@ -169,6 +169,7 @@ internal fun DiceFaceView(modifier: Modifier, dieValue: DieValue, skin: DiceSkin
                     DiceSkin.Spider -> listOf(Color(0xFFF0EDE3), Color(0xFFCAC6B9))
                     DiceSkin.Space -> listOf(Color(0xFF263B7D), Color(0xFF0B102E))
                     DiceSkin.Brick -> listOf(Color(0xFFBD6046), Color(0xFF843C30))
+                    DiceSkin.Cake -> listOf(Color(0xFFFFE9CF), Color(0xFFE6B98D))
                     else -> listOf(Color(0xFF303134), Color(0xFF0A0A0C))
                 },
                 start = faceOrigin,
@@ -185,6 +186,7 @@ internal fun DiceFaceView(modifier: Modifier, dieValue: DieValue, skin: DiceSkin
                 DiceSkin.Spider -> .105f
                 DiceSkin.Space -> .105f
                 DiceSkin.Brick -> .105f
+                DiceSkin.Cake -> .105f
                 else -> .075f
             }
             val pipCenters = pipPositions.getValue(dieValue).map { faceOrigin + it * side }
@@ -260,6 +262,18 @@ internal fun DiceFaceView(modifier: Modifier, dieValue: DieValue, skin: DiceSkin
                     }
                 }
             } else null
+            val cakeIcing = if (skin == DiceSkin.Cake) {
+                Path().apply {
+                    moveTo(faceOrigin.x, faceOrigin.y)
+                    lineTo(faceOrigin.x + side, faceOrigin.y)
+                    lineTo(faceOrigin.x + side, faceOrigin.y + side * .14f)
+                    for (index in 3 downTo 0) {
+                        val x = faceOrigin.x + index * .25f * side
+                        quadraticTo(x + .125f * side, faceOrigin.y + side * .25f, x, faceOrigin.y + side * .14f)
+                    }
+                    close()
+                }
+            } else null
             val pipColor = when (skin) {
                 DiceSkin.Winter -> Color(0xFF17536B)
                 DiceSkin.Starry -> Color(0xFFFFC656)
@@ -328,6 +342,13 @@ internal fun DiceFaceView(modifier: Modifier, dieValue: DieValue, skin: DiceSkin
                         drawPath(brickJoints, Color(0xFFCEAD91), style = Stroke(side * .018f))
                     }
                 }
+                if (cakeIcing != null) {
+                    clipPath(faceOutline) {
+                        drawRect(Color(0x99D58C69), faceOrigin + Offset(0f, .72f) * side, Size(side, side * .065f))
+                        drawPath(cakeIcing, Color(0xFFFFC7D3))
+                        drawPath(cakeIcing, Color(0xFFD98DA1), style = Stroke(side * .012f))
+                    }
+                }
                 if (skin == DiceSkin.Space) {
                     clipPath(faceOutline) {
                         drawCircle(
@@ -359,6 +380,26 @@ internal fun DiceFaceView(modifier: Modifier, dieValue: DieValue, skin: DiceSkin
                     )
                 }
                 when (skin) {
+                    DiceSkin.Cake -> pipCenters.forEach { center ->
+                        val stem = Path().apply {
+                            moveTo(center.x, center.y - pipRadius * .5f)
+                            quadraticTo(
+                                center.x + pipRadius * .05f, center.y - pipRadius * 1.24f,
+                                center.x + pipRadius * .48f, center.y - pipRadius * 1.36f,
+                            )
+                        }
+                        drawPath(stem, Color(0xFF57743A), style = Stroke(pipRadius * .15f, cap = StrokeCap.Round))
+                        drawCircle(
+                            brush = Brush.radialGradient(
+                                listOf(Color(0xFFFF7781), Color(0xFFDB3047), Color(0xFF921B32)),
+                                center = center - Offset(.25f, .24f) * pipRadius,
+                                radius = pipRadius * 1.1f,
+                            ),
+                            radius = pipRadius * .75f,
+                            center = center,
+                        )
+                        drawCircle(Color(0xFFFFDBDA), pipRadius * .13f, center - Offset(.25f, .26f) * pipRadius)
+                    }
                     DiceSkin.Brick -> pipCenters.forEach { center ->
                         val holeSize = Size(1.7f * pipRadius, 1.25f * pipRadius)
                         val holeTopLeft = center - Offset(.85f, .625f) * pipRadius
