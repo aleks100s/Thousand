@@ -101,6 +101,13 @@ private val toyFaceColors = listOf(
     Color(0xFF63C8F4), Color(0xFFB38CF0), Color(0xFFFF9DC4),
 )
 
+private val spaceStars = listOf(
+    Offset(.12f, .20f), Offset(.32f, .12f), Offset(.55f, .19f), Offset(.78f, .12f),
+    Offset(.90f, .31f), Offset(.12f, .45f), Offset(.41f, .36f), Offset(.63f, .41f),
+    Offset(.85f, .55f), Offset(.19f, .65f), Offset(.48f, .62f), Offset(.71f, .70f),
+    Offset(.10f, .84f), Offset(.36f, .89f), Offset(.58f, .83f), Offset(.88f, .86f),
+)
+
 @Composable
 internal fun DiceFaceView(modifier: Modifier, dieValue: DieValue, skin: DiceSkin, description: String?) {
     val texture = when (skin) {
@@ -141,7 +148,7 @@ internal fun DiceFaceView(modifier: Modifier, dieValue: DieValue, skin: DiceSkin
             val faceOutline = Path().apply { addRoundRect(RoundRect(Rect(faceOrigin, faceSize), corner)) }
             val faceBrush = Brush.linearGradient(
                 colors = when (skin) {
-                    DiceSkin.Winter -> listOf(Color(0xFF3969AE), Color(0xFF163C78))
+                    DiceSkin.Winter -> listOf(Color(0xFFB8EAF3), Color(0xFF70C2D8))
                     DiceSkin.Fire -> listOf(Color(0xFFFA9D32), Color(0xFFDE4622))
                     DiceSkin.Iron -> listOf(Color(0xFFB6BABD), Color(0xFF747A80))
                     DiceSkin.Rotten -> listOf(Color(0xFFF4EEDD), Color(0xFFB6B397))
@@ -160,6 +167,7 @@ internal fun DiceFaceView(modifier: Modifier, dieValue: DieValue, skin: DiceSkin
                     DiceSkin.Mummy -> listOf(Color(0xFFE5D1AB), Color(0xFFB19473))
                     DiceSkin.Leopard -> listOf(Color(0xFFE7BE82), Color(0xFFAD713E))
                     DiceSkin.Spider -> listOf(Color(0xFFF0EDE3), Color(0xFFCAC6B9))
+                    DiceSkin.Space -> listOf(Color(0xFF263B7D), Color(0xFF0B102E))
                     else -> listOf(Color(0xFF303134), Color(0xFF0A0A0C))
                 },
                 start = faceOrigin,
@@ -174,6 +182,7 @@ internal fun DiceFaceView(modifier: Modifier, dieValue: DieValue, skin: DiceSkin
                 DiceSkin.Luck -> .11f
                 DiceSkin.Leopard -> .099f
                 DiceSkin.Spider -> .105f
+                DiceSkin.Space -> .105f
                 else -> .075f
             }
             val pipCenters = pipPositions.getValue(dieValue).map { faceOrigin + it * side }
@@ -233,7 +242,7 @@ internal fun DiceFaceView(modifier: Modifier, dieValue: DieValue, skin: DiceSkin
                 }
             } else null
             val pipColor = when (skin) {
-                DiceSkin.Winter -> Color(0xFF8DE2FF)
+                DiceSkin.Winter -> Color(0xFF17536B)
                 DiceSkin.Starry -> Color(0xFFFFC656)
                 DiceSkin.Iron -> Color(0xFF555C62)
                 DiceSkin.Shine -> Color(0xFF6EB8D7)
@@ -295,6 +304,26 @@ internal fun DiceFaceView(modifier: Modifier, dieValue: DieValue, skin: DiceSkin
                         drawPath(spiderWeb, Color(0x994B4B48), style = Stroke(side * .009f))
                     }
                 }
+                if (skin == DiceSkin.Space) {
+                    clipPath(faceOutline) {
+                        drawCircle(
+                            brush = Brush.radialGradient(
+                                listOf(Color(0x665E48A8), Color.Transparent),
+                                center = faceOrigin + Offset(.65f, .32f) * side,
+                                radius = side * .65f,
+                            ),
+                            radius = side * .65f,
+                            center = faceOrigin + Offset(.65f, .32f) * side,
+                        )
+                        spaceStars.forEachIndexed { index, star ->
+                            drawCircle(
+                                color = Color(0xDDE5F4FF),
+                                radius = side * if (index % 4 == 0) .013f else .007f,
+                                center = faceOrigin + star * side,
+                            )
+                        }
+                    }
+                }
                 if (skin == DiceSkin.Glass) {
                     drawPath(faceOutline, Color(0xADE4F8FF), style = Stroke(side * .025f))
                     drawLine(
@@ -306,6 +335,23 @@ internal fun DiceFaceView(modifier: Modifier, dieValue: DieValue, skin: DiceSkin
                     )
                 }
                 when (skin) {
+                    DiceSkin.Space -> pipCenters.forEach { center ->
+                        drawOval(
+                            color = Color(0xFFC9BAED),
+                            topLeft = center - Offset(1f, .32f) * pipRadius,
+                            size = Size(2f * pipRadius, .64f * pipRadius),
+                            style = Stroke(pipRadius * .16f),
+                        )
+                        drawCircle(
+                            brush = Brush.radialGradient(
+                                listOf(Color(0xFF9FF7F2), Color(0xFF2789B2), Color(0xFF154C85)),
+                                center = center - Offset(.2f, .2f) * pipRadius,
+                                radius = pipRadius * .72f,
+                            ),
+                            radius = pipRadius * .62f,
+                            center = center,
+                        )
+                    }
                     DiceSkin.Spider -> pipCenters.forEach { center ->
                         val black = Color(0xFF151515)
                         for (direction in listOf(-1f, 1f)) {

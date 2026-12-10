@@ -65,10 +65,11 @@ const diceColors = {
   wooden: { body: '#c8945e', pip: '#302015' },
   red: { body: '#c51e32', pip: '#151515' },
   starry: { body: '#101212', pip: '#ffc656' },
-  winter: { body: '#224d94', pip: '#8de2ff' },
+  winter: { body: '#8ed6e8', pip: '#17536b' },
   roman: { body: '#801b29', pip: '#ffd978' },
   digital: { body: '#202629', pip: '#ff4a3e' },
   spider: { body: '#e4e0d5', pip: '#ffffff' },
+  space: { body: '#101b49', pip: '#ffffff' },
   fire: { body: '#e75e22', pip: '#151515' },
   iron: { body: '#9ea3a8', pip: '#535c66' },
   rotten: { body: '#f4eedd', pip: '#ffffff' },
@@ -240,6 +241,31 @@ try {
   webContext.stroke();
   const webTexture = new THREE.CanvasTexture(webCanvas);
   webTexture.colorSpace = THREE.SRGBColorSpace;
+  const spaceCanvas = document.createElement('canvas');
+  spaceCanvas.width = spaceCanvas.height = 256;
+  const spaceContext = spaceCanvas.getContext('2d')!;
+  const spaceGradient = spaceContext.createLinearGradient(0, 0, 256, 256);
+  spaceGradient.addColorStop(0, '#263b7d');
+  spaceGradient.addColorStop(1, '#0b102e');
+  spaceContext.fillStyle = spaceGradient;
+  spaceContext.fillRect(0, 0, 256, 256);
+  const nebula = spaceContext.createRadialGradient(166, 82, 0, 166, 82, 166);
+  nebula.addColorStop(0, 'rgba(94, 72, 168, .4)');
+  nebula.addColorStop(1, 'rgba(94, 72, 168, 0)');
+  spaceContext.fillStyle = nebula;
+  spaceContext.fillRect(0, 0, 256, 256);
+  spaceContext.fillStyle = 'rgba(229, 244, 255, .87)';
+  const spaceStars = [
+    [.12, .20], [.32, .12], [.55, .19], [.78, .12], [.90, .31], [.12, .45], [.41, .36], [.63, .41],
+    [.85, .55], [.19, .65], [.48, .62], [.71, .70], [.10, .84], [.36, .89], [.58, .83], [.88, .86],
+  ];
+  spaceStars.forEach(([x, y], index) => {
+    spaceContext.beginPath();
+    spaceContext.arc(x * 256, y * 256, 256 * (index % 4 === 0 ? .013 : .007), 0, Math.PI * 2);
+    spaceContext.fill();
+  });
+  const spaceTexture = new THREE.CanvasTexture(spaceCanvas);
+  spaceTexture.colorSpace = THREE.SRGBColorSpace;
   const goldTexture = loadFaceTexture(shineGold);
   const faceTextures: Partial<Record<DiceSkin, THREE.Texture>> = {
     wooden: loadFaceTexture(woodGrain),
@@ -254,6 +280,7 @@ try {
     bone: loadFaceTexture(boneSurface),
     love: loveTexture,
     spider: webTexture,
+    space: spaceTexture,
     flower: loadFaceTexture(flowerLeaves),
     mummy: loadFaceTexture(mummyBandages),
     luck: goldTexture,
@@ -485,6 +512,26 @@ try {
   const spiderTexture = new THREE.CanvasTexture(spiderCanvas);
   spiderTexture.colorSpace = THREE.SRGBColorSpace;
 
+  const planetCanvas = document.createElement('canvas');
+  planetCanvas.width = planetCanvas.height = 128;
+  const planetContext = planetCanvas.getContext('2d')!;
+  const planetRadius = 56;
+  planetContext.strokeStyle = '#c9baed';
+  planetContext.lineWidth = planetRadius * .16;
+  planetContext.beginPath();
+  planetContext.ellipse(64, 64, planetRadius, planetRadius * .32, 0, 0, Math.PI * 2);
+  planetContext.stroke();
+  const planetGradient = planetContext.createRadialGradient(53, 53, 0, 53, 53, planetRadius * .72);
+  planetGradient.addColorStop(0, '#9ff7f2');
+  planetGradient.addColorStop(.5, '#2789b2');
+  planetGradient.addColorStop(1, '#154c85');
+  planetContext.fillStyle = planetGradient;
+  planetContext.beginPath();
+  planetContext.arc(64, 64, planetRadius * .62, 0, Math.PI * 2);
+  planetContext.fill();
+  const planetTexture = new THREE.CanvasTexture(planetCanvas);
+  planetTexture.colorSpace = THREE.SRGBColorSpace;
+
   const pipTextures: Partial<Record<DiceSkin, THREE.Texture>> = {
     rotten: holeTexture,
     monster: eyeTexture,
@@ -494,6 +541,7 @@ try {
     flower: flowerTexture,
     mummy: mummyEyeTexture,
     spider: spiderTexture,
+    space: planetTexture,
   };
 
   const eyeRadius = .105;
@@ -560,6 +608,7 @@ try {
     flower: new THREE.PlaneGeometry(.23, .23),
     mummy: new THREE.PlaneGeometry(.275, .275),
     spider: new THREE.PlaneGeometry(.24, .24),
+    space: new THREE.PlaneGeometry(.24, .24),
     luck: new THREE.ShapeGeometry(cloverShape).scale(.11, .11, 1),
     leopard: new THREE.ShapeGeometry(leopardSpot).scale(.099, .099, 1),
   };
@@ -637,7 +686,7 @@ try {
     bodyMaterial.color.set(map ? diceColors.standard.body : colors.body);
     bodyMaterial.opacity = glass ? .76 : 1;
     bodyMaterial.roughness = fabric ? .86 : gold ? .32 : texture ? .64 : .28;
-    if (glass) bodyMaterial.roughness = .1;
+    if (glass || selectedSkin === 'winter') bodyMaterial.roughness = .1;
     bodyMaterial.metalness = gold ? .43 : iron ? .24 : texture ? 0 : .02;
     pipMaterial.color.set(colors.pip);
     const pipMap = pipTextures[selectedSkin] ?? null;
@@ -647,7 +696,7 @@ try {
     }
     pipMaterial.roughness = shine || fluffy || selectedSkin === 'monster' ? .18 : iron ? .35 : .6;
     pipMaterial.metalness = iron ? .3 : 0;
-    pipMaterial.alphaTest = selectedSkin === 'bone' || selectedSkin === 'flower' || selectedSkin === 'mummy' || selectedSkin === 'spider' ? .35 : 0;
+    pipMaterial.alphaTest = selectedSkin === 'bone' || selectedSkin === 'flower' || selectedSkin === 'mummy' || selectedSkin === 'spider' || selectedSkin === 'space' ? .35 : 0;
     const nextPipGeometry = pipGeometries[selectedSkin] ?? roundPipGeometry;
     if (nextPipGeometry !== pipGeometry) {
       pipGeometry = nextPipGeometry;
