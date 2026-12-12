@@ -1,8 +1,18 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createRollDurations, ROLL_DURATION_MS } from './roll-timing.js';
+import { createRollDurations, FLIGHT_DURATION_MS, ROLL_DURATION_MS, throwProgress } from './roll-timing.js';
 
-test('a single die rolls for the full duration', () => {
+test('a later release delays impact but keeps the scheduled finish', () => {
+  const delay = 120, settle = 850;
+  assert.deepEqual(throwProgress(-FLIGHT_DURATION_MS, delay, settle), { flight: 0, roll: 0 });
+  assert.deepEqual(throwProgress(delay - FLIGHT_DURATION_MS / 2, delay, settle), { flight: .5, roll: 0 });
+  assert.deepEqual(throwProgress(delay, delay, settle), { flight: 1, roll: 0 });
+  assert.deepEqual(throwProgress(settle, delay, settle), { flight: 1, roll: 1 });
+  assert.deepEqual(throwProgress(ROLL_DURATION_MS, delay, settle), { flight: 1, roll: 1 });
+});
+
+test('flight and rolling together still take 1560 ms', () => {
+  assert.equal(FLIGHT_DURATION_MS + ROLL_DURATION_MS, 1560);
   assert.deepEqual(createRollDurations(1), [ROLL_DURATION_MS]);
 });
 

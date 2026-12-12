@@ -3,14 +3,14 @@ import './font.css';
 import woodGrain from '../../../composeApp/src/commonMain/composeResources/drawable/wood_dice_grain.jpg?inline';
 import * as THREE from 'three';
 import { orientationFor } from './orientation';
-import { createDiceModels, type DiceSkin } from './dice-models';
+import { createDiceModels, dieHalfHeight, type DiceSkin } from './dice-models';
 import { playRollSounds, stopRollSounds } from './roll-sounds';
 import { createWoodMaterial } from './table';
 import { createGameHeader, type HeaderState } from './header';
 import { createNotifications, type SceneMessage } from './notifications';
 import { createScoreTransfer } from './score-transfer';
 import { createScoreConfetti } from './score-confetti';
-import { createRollDurations, ROLL_DURATION_MS } from './roll-timing';
+import { createRollDurations, FLIGHT_DURATION_MS, PREVIEW_DURATION_MS, ROLL_DURATION_MS, throwProgress } from './roll-timing';
 
 type Request = { presentationId: string; values: number[]; animate: boolean; scoringIndices?: number[]; scoreText?: string };
 type Bounds = { left: number; top: number; right: number; bottom: number };
@@ -100,6 +100,9 @@ try {
   let halos: THREE.Group[] = [];
   let rollDurations: number[] = [];
   let targets: THREE.Vector3[] = [];
+  let launches: { origin: THREE.Vector3; axis: THREE.Vector3; delay: number }[] = [];
+  let handOffset = 0;
+  let impactPending = false;
   let scale = 1;
   let previewLaunch: THREE.Vector3 | null = null;
   let previewConfettiFrame = 0;
@@ -179,10 +182,13 @@ try {
     const worldWidth = worldPoint(right, cy).distanceTo(worldPoint(left, cy));
     const worldHeight = worldPoint(cx, bottom).distanceTo(worldPoint(cx, top));
     scale = Math.min(wideLayout ? 1.8 : 1.15, worldWidth / columns / 1.7, worldHeight / sizingRows / (wideLayout ? 1.35 : 2.1));
-    targets = dice.map((_, i) => {
+    const slots = dice.map((_, i) => {
       const row = Math.floor(i / columns);
       const inRow = Math.min(columns, dice.length - row * columns);
-      const x = cx + ((i % columns) - (inRow - 1) / 2) * width / columns * .82;
+      return { row, column: i % columns - (inRow - 1) / 2 };
+    });
+    targets = slots.map(({ row, column }) => {
+      const x = cx + column * width / columns * .82;
       const y = cy + (wideLayout ? height * .22 : 0) + (row - (rows - 1) / 2) * height / Math.max(rows, 1) * .9;
       const point = worldPoint(x, y);
       point.y = scale * .51;
@@ -228,6 +234,15 @@ try {
         targets.forEach(target => target.add(offset));
       }
     }
+    // Start beyond the visible edge, accounting for the tumbling cube's corners.
+    const launchZ = worldPoint(.5, 1).z + 1.3 * scale;
+    launches = targets.map((target, i) => {
+      const { row, column } = slots[i];
+      const origin = new THREE.Vector3((column * 1.3 + handOffset) * scale, 0, launchZ);
+      const axis = new THREE.Vector3(1, i % 2 ? -.32 : .32, (target.x - origin.x) / (launchZ - target.z)).normalize();
+      // The far row leaves the hand first so the two rows separate in flight.
+      return { origin, axis, delay: row * 70 + i * 6 };
+    });
     dice.forEach(die => die.scale.setScalar(scale));
   }
   function rebuild(request: Request | null) {
@@ -243,26 +258,36 @@ try {
     const request = config.request;
     if (!request) return;
     dice.forEach((die, i) => {
-      const progress = Math.min(elapsedMs / rollDurations[i], 1);
-      const remaining = 1 - progress;
-      const motion = remaining * remaining;
       const target = targets[i];
       const direction = i % 2 ? -1 : 1;
-      die.position.copy(target);
-      die.position.x += Math.sin(progress * Math.PI * 2 + i) * motion * scale * .35;
-      die.position.y += Math.abs(Math.sin(progress * Math.PI * 3)) * remaining * scale * .65;
-      die.position.z += direction * motion * scale * .4;
+      die.quaternion.copy(orientationFor(request.values[i]));
       if (previewLaunch) {
+        const progress = Math.min(elapsedMs / PREVIEW_DURATION_MS, 1);
+        const remaining = 1 - progress, motion = remaining * remaining;
+        die.position.copy(target);
+        die.position.x += Math.sin(progress * Math.PI * 2 + i) * motion * scale * .35;
+        die.position.y += Math.abs(Math.sin(progress * Math.PI * 3)) * remaining * scale * .65;
+        die.position.z += direction * motion * scale * .4;
         die.position.x += (previewLaunch.x - target.x) * motion;
         die.position.z += (previewLaunch.z - target.z) * motion;
         die.position.y += Math.sin(progress * Math.PI) * remaining * scale * .65;
+        die.quaternion.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(
+          direction * motion * Math.PI * 4, motion * Math.PI * (3 + i), motion * Math.PI * 2,
+        )));
+        return;
       }
-      const spin = new THREE.Quaternion().setFromEuler(new THREE.Euler(
-        direction * motion * Math.PI * 4,
-        motion * Math.PI * (3 + i),
-        motion * Math.PI * 2,
-      ));
-      die.quaternion.copy(orientationFor(request.values[i])).multiply(spin);
+
+      const { origin, axis, delay } = launches[i];
+      const { flight, roll } = throwProgress(elapsedMs, delay, rollDurations[i]);
+      // Land earlier and keep enough momentum for the last few tumbles to stay visible.
+      const remaining = (1 - roll) ** 1.65;
+      const travel = .54 * flight + .46 * (1 - remaining);
+      die.position.lerpVectors(origin, target, travel);
+      const angle = Math.PI * (2 * (1 - flight) + (5 + i * .24) * remaining);
+      die.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(axis, angle));
+      const arc = 4 * flight * (1 - flight) * (1.1 + direction * .15);
+      const bounce = .4 * remaining * Math.abs(Math.sin(5 * Math.PI * roll * (.75 + .25 * roll)));
+      die.position.y = Math.max(target.y + arc * scale, dieHalfHeight(die.quaternion) * scale) + bounce * scale;
     });
   }
   function render() { renderer.render(scene, camera); }
@@ -319,16 +344,25 @@ try {
   function tick(now: number) {
     if (!config.active || failed) return;
     if (startedAt === null) startedAt = now;
-    const elapsed = now - startedAt;
-    if (elapsed >= ROLL_DURATION_MS) {
+    const elapsed = now - startedAt - (config.isPreview ? 0 : FLIGHT_DURATION_MS);
+    if (elapsed >= (config.isPreview ? PREVIEW_DURATION_MS : ROLL_DURATION_MS)) {
       finish();
       return;
+    }
+    // Allow a few frames for the native haptics and audio output to start.
+    if (impactPending && elapsed >= -60) {
+      impactPending = false;
+      send('rollStarted', currentId);
+      if (config.soundEnabled !== false) {
+        try { void playRollSounds(dice.length); }
+        catch (error) { console.warn('Dice sound playback failed', error); }
+      }
     }
     pose(elapsed);
     render();
     frame = requestAnimationFrame(tick);
   }
-  async function startRoll(id: string, count: number) {
+  async function startPreviewRoll(id: string, count: number) {
     if (config.soundEnabled !== false) {
       // Give preloaded audio time to start, but never block the game if playback fails.
       try {
@@ -382,9 +416,17 @@ try {
         complete = false;
         startedAt = null;
         rollDurations = createRollDurations(next.request.values.length);
+        handOffset = Math.random() - .5;
+        impactPending = !config.isPreview;
         rebuild(next.request);
         if (next.request?.animate && config.active && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-          void startRoll(next.request.presentationId, next.request.values.length);
+          if (config.isPreview) {
+            void startPreviewRoll(next.request.presentationId, next.request.values.length);
+          } else {
+            pose(-FLIGHT_DURATION_MS);
+            render();
+            frame = requestAnimationFrame(tick);
+          }
         } else finish();
       } else {
         layout();

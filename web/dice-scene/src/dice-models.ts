@@ -75,8 +75,16 @@ const scoringColors: Record<DiceSkin, string> = {
   leopard: '#E9B86F',
 };
 
+const cornerRadius = .09;
+
+/** Vertical extent of the rotated inner box plus its rounded shell. */
+export function dieHalfHeight(rotation: THREE.Quaternion) {
+  const up = new THREE.Vector3(0, 1, 0).applyQuaternion(rotation.clone().invert());
+  return (.5 - cornerRadius) * up.manhattanLength() + cornerRadius;
+}
+
 export function createDiceModels(renderer: THREE.WebGLRenderer, onFaceTextureLoad: (texture: THREE.Texture) => void) {
-  const geometry = new RoundedBoxGeometry(1, 1, 1, 4, .09);
+  const geometry = new RoundedBoxGeometry(1, 1, 1, 4, cornerRadius);
   const vertices = geometry.getAttribute('position');
   const toyColors = new THREE.Float32BufferAttribute(new Float32Array(vertices.count * 3), 3);
   // Rounded box groups are ordered +X, -X, +Y, -Y, +Z, -Z.
