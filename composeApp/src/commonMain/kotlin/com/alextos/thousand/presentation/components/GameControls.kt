@@ -36,7 +36,7 @@ import org.jetbrains.compose.resources.painterResource
 import thousand.composeapp.generated.resources.Res
 import thousand.composeapp.generated.resources.add_reaction_24px
 import thousand.composeapp.generated.resources.close_24px
-import thousand.composeapp.generated.resources.more_horiz_24px
+import thousand.composeapp.generated.resources.pause_24px
 
 private val TablePanel = Color(0xFFF4D9AA)
 private val TableButtonColor = Color(0xFFFFF1D2)
@@ -52,11 +52,11 @@ internal fun GameMenuButton(
     onDelete: (() -> Unit)?,
 ) {
     var showMenu by remember { mutableStateOf(false) }
-    TableButton(
+    AppButton(
         onClick = { showMenu = true },
         modifier = Modifier.size(AppDimens.TouchTarget),
     ) {
-        Icon(painterResource(Res.drawable.more_horiz_24px), contentDescription = "Меню")
+        Icon(painterResource(Res.drawable.pause_24px), contentDescription = "Меню")
     }
     if (showMenu) {
         GameFieldDialog("Меню игры", onDismissRequest = { showMenu = false }) {
@@ -81,7 +81,7 @@ internal fun GameMenuButton(
 @Composable
 internal fun GameReactionButton(reactions: List<String>, enabled: Boolean, onReaction: (String) -> Unit) {
     var showReactions by remember { mutableStateOf(false) }
-    TableButton(
+    AppButton(
         onClick = { showReactions = true },
         modifier = Modifier.size(AppDimens.TouchTarget),
         enabled = enabled,
