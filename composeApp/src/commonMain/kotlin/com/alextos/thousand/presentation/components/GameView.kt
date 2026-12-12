@@ -126,7 +126,7 @@ fun GameView(
     val density = LocalDensity.current
     val margin = with(density) { 16.dp.toPx() }
     val wideLayout = with(density) { fieldSize.width.toDp() >= AppDimens.WideLayoutMinWidth }
-    val headerBottom = safeTop + if (wideLayout) 100.dp else 122.dp
+    val headerBottom = safeTop + if (wideLayout) 132.dp else 145.dp
     val height = fieldSize.height.coerceAtLeast(1).toFloat()
     val width = fieldSize.width.coerceAtLeast(1).toFloat()
     val top = (with(density) { headerBottom.toPx() } + (if (state.currentTurn.size > 1) historyHeight else 0) + margin) / height

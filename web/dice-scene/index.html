@@ -7,7 +7,7 @@
   <style>
     html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent}
     body{background-size:cover;background-position:center}
-    body{--game-header-height:122px}
+    body{--game-header-height:145px}
     #table-scene{position:absolute;inset:var(--game-safe-top,0px) 0 0;overflow:hidden;pointer-events:none}
     .has-header #table-scene{top:calc(var(--game-safe-top,0px) + var(--game-header-height))}
     canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none}
@@ -46,7 +46,7 @@
     .barrel-tick{position:absolute;top:-2px;width:2px;height:12px;background:rgba(var(--app-text-secondary-rgb),.8);transform:translateX(-50%)}
     .barrel-tick span{position:absolute;top:13px;left:50%;transform:translateX(-50%);font-size:8px;line-height:10px;color:var(--app-text-secondary)}
     @media (min-width:600px){
-      body{--game-header-height:100px}
+      body{--game-header-height:132px}
       .players-list{--player-avatar-size:var(--app-badge-compact);min-height:47px;padding:6px 16px 2px}
       .header-player[data-active=false]{--player-avatar-size:var(--app-avatar-compact)}
       .player-name{font-size:13px;line-height:17px}
@@ -74,19 +74,16 @@
     @keyframes bubble-leave{to{opacity:0;transform:translateY(-10px) scale(.98)}}
     @media(prefers-reduced-motion:reduce){.game-toast,.bubble-leaving{animation:none}}
 
-    /* A single player card and engraved scoring ruler over the light tabletop. */
-    .player-navigation{display:flex;align-items:center;gap:6px;height:71px;padding:0 4px;border-radius:14px;background:linear-gradient(#fff1d2,#f4d9aa);box-shadow:0 2px 4px #65402166,inset 0 1px #fff9}
-    .player-arrow{flex:0 0 38px;width:38px;height:38px;padding:8px;border:0;border-radius:10px;background:#f8e6c6;color:#164b4a;box-shadow:0 1px 3px #75553966;touch-action:manipulation}
-    .player-arrow:disabled{opacity:.35}
-    .player-arrow svg{width:100%;height:100%;display:block}
-    .players-list{flex:1;min-width:0;height:100%;min-height:0;gap:0;padding:0;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;touch-action:pan-x}
-    .header-player,.header-player[data-active=false]{box-sizing:border-box;flex:0 0 100%;min-width:0;height:100%;justify-content:center;gap:10px;padding:3px 4px;scroll-snap-align:center;color:#402919}
-    .header-player[data-active=false]{--player-avatar-size:var(--app-badge)}
+    /* Player cards and engraved scoring ruler over the light tabletop. */
+    .player-navigation{height:97px;padding:0 4px;border-radius:14px;background:linear-gradient(#fff1d2,#f4d9aa);box-shadow:0 2px 4px #65402166,inset 0 1px #fff9}
+    .players-list{box-sizing:border-box;height:100%;min-height:0;gap:0;padding:3px 0;overscroll-behavior-x:contain;touch-action:pan-x}
+    .header-player,.header-player[data-active=false]{--player-avatar-size:36px;box-sizing:border-box;flex:1 0 72px;min-width:72px;height:100%;flex-direction:column;justify-content:center;gap:3px;padding:4px;border-radius:10px;color:#402919;text-align:center}
+    .header-player[data-active=true]{background:var(--player-tint);box-shadow:inset 0 0 0 3px #523b28}
     .player-avatar{border-color:#a47b4c;box-shadow:0 1px 4px #62412566}
-    .header-player[data-active=true] .player-avatar{border-color:#f8e8c8;box-shadow:0 0 0 2px #e4a52d,0 1px 5px #8f571166}
-    .player-name,.header-player[data-active=false] .player-name{font-size:13px;line-height:16px;max-width:180px}
-    .player-score,.header-player[data-active=false] .player-score{font-size:20px;line-height:22px}
-    .player-turn{font-size:9px;line-height:10px;font-weight:700;color:#346c61;text-transform:uppercase;letter-spacing:.03em}
+    .header-player[data-active=true] .player-avatar{border-color:#f8e8c8;box-shadow:0 0 0 2px #523b28,0 1px 5px #315d5066}
+    .player-meta{align-items:center;gap:0;width:100%}
+    .player-name,.header-player[data-active=false] .player-name{font-size:12px;line-height:15px;max-width:100%}
+    .player-score,.header-player[data-active=false] .player-score{font-size:16px;line-height:19px}
     .online-dot{border-color:#f5ddb7}
     .progress-row{box-sizing:border-box;height:34px;margin-top:5px;padding:3px 17px 2px;gap:0;border:1px solid #bc8750;border-radius:10px;background:linear-gradient(180deg,#f3cc94,#dfaa69 70%,#c88b4c);box-shadow:0 2px 4px #784b2c77,inset 0 1px #fff9}
     .score-track{height:3px;margin:0 2px 10px;background:#89552d;box-shadow:0 1px #fff8}
@@ -103,13 +100,8 @@
     #roll-prompt{color:#593d29}
     @media (min-width:600px){
       #game-header{padding:3px 12px}
-      .player-navigation{height:58px}
-      .players-list{min-height:0;padding:0}
-      .header-player,.header-player[data-active=false]{--player-avatar-size:var(--app-avatar-compact)}
-      .player-arrow{width:32px;height:32px;flex-basis:32px;padding:6px}
-      .player-name,.header-player[data-active=false] .player-name{font-size:12px;line-height:14px}
-      .player-score,.header-player[data-active=false] .player-score{font-size:16px;line-height:18px}
-      .player-turn{font-size:8px;line-height:9px}
+      .player-navigation{height:92px}
+      .header-player,.header-player[data-active=false]{--player-avatar-size:32px}
       .progress-row{height:30px;margin-top:4px}
     }
   </style>

@@ -26,37 +26,7 @@ export function createGameHeader(root: HTMLElement, emit: (event: HeaderEvent) =
   const navigation = document.createElement('div'); navigation.className = 'player-navigation';
   const list = document.createElement('div'); list.className = 'players-list';
   list.setAttribute('aria-label', 'Игроки');
-  const previous = document.createElement('button'); previous.type = 'button'; previous.className = 'player-arrow';
-  previous.setAttribute('aria-label', 'Предыдущий игрок');
-  previous.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8 12l7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  const next = document.createElement('button'); next.type = 'button'; next.className = 'player-arrow';
-  next.setAttribute('aria-label', 'Следующий игрок');
-  next.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  navigation.append(previous, list, next);
-  let selectedPlayerId: string | null = null;
-  function selectPlayer(index: number, smooth = true) {
-    const cards = Array.from(list.children) as HTMLElement[];
-    if (!cards.length) return;
-    const selected = cards[Math.max(0, Math.min(index, cards.length - 1))];
-    selectedPlayerId = selected.dataset.playerId ?? null;
-    updateArrows();
-    list.scrollTo({ left: selected.offsetLeft - list.offsetLeft, behavior: smooth ? 'smooth' : 'instant' });
-  }
-  function selectedIndex() {
-    return Math.max(0, Array.from(list.children).findIndex(card => (card as HTMLElement).dataset.playerId === selectedPlayerId));
-  }
-  function updateArrows() {
-    const index = selectedIndex();
-    previous.disabled = list.children.length < 2 || index === 0;
-    next.disabled = list.children.length < 2 || index === list.children.length - 1;
-  }
-  previous.addEventListener('click', () => selectPlayer(selectedIndex() - 1));
-  next.addEventListener('click', () => selectPlayer(selectedIndex() + 1));
-  list.addEventListener('scroll', () => {
-    const index = Math.round(list.scrollLeft / Math.max(list.clientWidth, 1));
-    const card = list.children[index] as HTMLElement | undefined;
-    if (card) { selectedPlayerId = card.dataset.playerId ?? null; updateArrows(); }
-  }, { passive: true });
+  navigation.append(list);
   const progressRow = document.createElement('div'); progressRow.className = 'progress-row';
   const track = document.createElement('div'); track.className = 'score-track'; track.setAttribute('role', 'group');
   const zones = document.createElement('div'); zones.className = 'barrel-zones'; zones.setAttribute('aria-hidden', 'true');
@@ -113,9 +83,6 @@ export function createGameHeader(root: HTMLElement, emit: (event: HeaderEvent) =
   new ResizeObserver(positionMarkers).observe(track);
 
   function render(state: HeaderState) {
-    if (state.gameId !== shown?.gameId || state.activePlayerId !== shown?.activePlayerId) {
-      selectedPlayerId = state.activePlayerId;
-    }
     list.replaceChildren();
     markers.replaceChildren();
     scoreViews.clear();
@@ -125,6 +92,7 @@ export function createGameHeader(root: HTMLElement, emit: (event: HeaderEvent) =
       const color = /^#[0-9a-f]{6}$/i.test(player.color ?? '') ? player.color! : designColors.AvatarLocalBottom;
       const card = document.createElement('button'); card.type = 'button'; card.className = 'header-player';
       card.dataset.playerId = player.id; card.dataset.active = String(player.id === state.activePlayerId);
+      card.style.setProperty('--player-tint', `${color}55`);
       card.setAttribute('aria-label', `${player.name}, ${player.score} очков${player.id === state.activePlayerId ? ', ходит' : ''}${player.bolts ? `, болтов: ${player.bolts}` : ''}`);
       card.disabled = !state.clickable;
       card.addEventListener('click', () => emit({ type: 'playerSelected', playerId: player.id }));
@@ -161,13 +129,8 @@ export function createGameHeader(root: HTMLElement, emit: (event: HeaderEvent) =
         avatar.append(bolts);
       }
       meta.append(name, score);
-      if (player.id === state.activePlayerId) {
-        const turn = document.createElement('span'); turn.className = 'player-turn'; turn.textContent = 'Ход игрока'; meta.append(turn);
-      }
       card.append(avatar, meta); list.append(card);
     });
-    selectPlayer(selectedIndex(), false);
-    updateArrows();
     ticks.replaceChildren();
     zones.replaceChildren();
     for (let i = 0; i + 1 < state.barrelBoundaries.length; i += 2) {
