@@ -28,6 +28,15 @@ data class DiceSceneHeader(
     val barrelBoundaries: List<Int>,
     val clickable: Boolean,
 ) {
+    fun gainedTurnPointsSince(previous: DiceSceneHeader): Boolean {
+        if (gameId != previous.gameId) return false
+        val playerId = previous.activePlayerId ?: return false
+        val before = previous.players.firstOrNull { it.id == playerId } ?: return false
+        val after = players.firstOrNull { it.id == playerId } ?: return false
+        // The winning turn has its own haptic sequence.
+        return after.score > before.score && after.score < GameConstants.GAME_GOAL
+    }
+
     fun json() = buildJsonObject {
         put("gameId", gameId.toString())
         put("activePlayerId", activePlayerId)

@@ -12,6 +12,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.alextos.thousand.domain.service.DiceHapticPattern
 import com.alextos.thousand.domain.service.DiceHapticsService
 import com.alextos.thousand.domain.service.StorageService
 import kotlinx.coroutines.CancellationException
@@ -67,13 +68,24 @@ fun DiceSceneSurface(
         }
     }
     LaunchedEffect(state.phase, state.request?.presentationId, state.active) {
-        try {
-            if (state.phase == DiceScenePhase.Animating && state.active && state.request?.animate == true) {
-                haptics.playDiceRollSequence()
-                awaitCancellation()
-            }
-        } finally {
+        if (!state.active) {
             haptics.cancel()
+        } else if (state.phase == DiceScenePhase.Animating && state.request?.animate == true) {
+            try {
+                haptics.play(DiceHapticPattern.Roll)
+                awaitCancellation()
+            } finally {
+                haptics.cancel()
+            }
+        }
+    }
+    val header = configuration.header
+    var previousHeader by remember { mutableStateOf<DiceSceneHeader?>(null) }
+    LaunchedEffect(header) {
+        val previous = previousHeader
+        previousHeader = header
+        if (state.active && state.ready && previous != null && header?.gainedTurnPointsSince(previous) == true) {
+            haptics.play(DiceHapticPattern.Score)
         }
     }
     if (state.phase != DiceScenePhase.Error) {

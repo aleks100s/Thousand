@@ -14,6 +14,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.alextos.thousand.domain.models.Game
+import com.alextos.thousand.presentation.components.GameFinishEffect
 import com.alextos.thousand.presentation.components.GameMessageBubble
 import com.alextos.thousand.presentation.components.GameView
 import com.alextos.thousand.presentation.menu.game_rules.GameRulesContent
@@ -67,6 +68,10 @@ fun PlayGameScreen(
         messages = messages,
         onMessageDismiss = { messages.remove(it) },
     )
+    if (game != null) {
+        val winner = game.players.firstOrNull { it.isWinner }
+        GameFinishEffect(isFinished = winner != null, isVictory = true, winnerName = winner?.user?.name)
+    }
 
     if (isRulesSheetVisible) {
         ModalBottomSheet(

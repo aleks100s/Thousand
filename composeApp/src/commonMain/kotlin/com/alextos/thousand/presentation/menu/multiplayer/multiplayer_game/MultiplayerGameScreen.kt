@@ -29,6 +29,7 @@ import androidx.compose.ui.backhandler.BackHandler
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.alextos.thousand.application.theme.AppDimens
+import com.alextos.thousand.presentation.components.GameFinishEffect
 import com.alextos.thousand.presentation.components.GameMessageBubble
 import com.alextos.thousand.presentation.components.GameReactionButton
 import com.alextos.thousand.presentation.components.GameStandingsDialog
@@ -141,6 +142,10 @@ fun MultiplayerGameScreen(
         return
     }
 
+    val game = state.gameState.game
+    if (game != null) {
+        GameFinishEffect(isFinished = state.result != null, isVictory = state.result?.isCurrentUserWinner == true)
+    }
     state.result?.let { result ->
         MultiplayerGameResultsScreen(
             result = result,
@@ -153,7 +158,6 @@ fun MultiplayerGameScreen(
         return
     }
 
-    val game = state.gameState.game
     GameView(
         modifier = Modifier,
         isManualInputEnabled = false,

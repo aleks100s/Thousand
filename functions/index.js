@@ -205,8 +205,8 @@ exports.finishGame = callable(async (uid, data) => {
         for (const roll of rolls) {
             const score = scoreDice(roll?.dice);
             if (!roll || roll.dice.length !== expectedDiceCount || score !== roll.result) { failure = "invalid-argument"; return; }
-            const scoredDice = scoreDiceCount(roll.dice);
-            expectedDiceCount = scoredDice === 5 ? 5 : 5 - scoredDice;
+            const remainingDice = roll.dice.length - scoreDiceCount(roll.dice);
+            expectedDiceCount = remainingDice === 0 ? 5 : remainingDice;
             if (score === 0 && roll !== rolls.at(-1)) { failure = "invalid-argument"; return; }
             total += score;
         }

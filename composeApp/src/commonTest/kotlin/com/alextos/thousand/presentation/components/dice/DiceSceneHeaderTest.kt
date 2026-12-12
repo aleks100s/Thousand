@@ -45,6 +45,26 @@ class DiceSceneHeaderTest {
     }
 
     @Test
+    fun onlyPositiveNonWinningPointsForTheOutgoingPlayerTriggerScoreFeedback() {
+        val player = Player(user = User(id = "a", name = "Аня"), currentScore = 100)
+        val next = Player(user = User(id = "b", name = "Борис"), currentScore = 120)
+        val state = GameState(game = Game(id = 1, players = listOf(player, next)), currentPlayer = player)
+        val before = DiceSceneHeader.from(state, false)!!
+        fun after(score: Int): DiceSceneHeader {
+            player.currentScore = score
+            return DiceSceneHeader.from(state.copy(currentPlayer = next), false)!!
+        }
+
+        assertTrue(after(150).gainedTurnPointsSince(before))
+        assertFalse(after(100).gainedTurnPointsSince(before))
+        assertFalse(after(50).gainedTurnPointsSince(before))
+        assertFalse(after(1000).gainedTurnPointsSince(before))
+        assertFalse(after(150).copy(gameId = 2).gainedTurnPointsSince(before))
+        next.currentScore = 150
+        assertFalse(after(100).gainedTurnPointsSince(before))
+    }
+
+    @Test
     fun serializesHeaderAndDecodesInteractionEvents() {
         val player = Player(user = User(id = "p", name = "<Игрок>"), currentScore = 350)
         val header = DiceSceneHeader.from(GameState(game = Game(id = 1, players = listOf(player)), currentPlayer = player), true)
